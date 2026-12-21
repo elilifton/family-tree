@@ -1,0 +1,89 @@
+/* Data model, data-safety (autosave/restore/undo), import/export, tabs. */
+let DB = { version:1, people:[], rels:[] };
+const uid = () => Math.random().toString(36).slice(2,9);
+const LS_KEY='familyRecords.autosave.v1';
+let dirtySinceExport=false;    // changed since last Export to a file?
+let lastExportedAt=null;
+let autosaveTimer=null;
+
+// Call this after ANY mutation to DB. Marks dirty and schedules a backup.
+function touchDB(){
+  dirtySinceExport=true;
+  clearTimeout(autosaveTimer);
+  autosaveTimer=setTimeout(saveLocal, 1500);   // debounce bursts of edits
+}
+function saveLocal(){
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify({savedAt:Date.now(),db:DB}));
+  }catch(e){ /* quota or privacy mode — silent; Export still works */ }
+}
+function loadLocal(){
+  try{
+    const raw=localStorage.getItem(LS_KEY); if(!raw) return null;
+    const o=JSON.parse(raw); if(!o.db||!o.db.people||!o.db.rels) return null;
+    return o;
+  }catch{ return null; }
+}
+// On startup: if a local backup exists and is non-empty, offer to restore it.
+function maybeRestore(){
+  const o=loadLocal();
+  if(!o || !o.db.people.length) return false;
+  // If the seeded/demo DB is what's showing, prefer the backup silently only
+  // when it's clearly richer; otherwise ask.
+  const when=new Date(o.savedAt);
+  const ago=timeAgo(o.savedAt);
+  const msg=`Found a saved backup in this browser (${o.db.people.length} people, from ${ago}). Restore it?\n\nOK = restore your saved work.\nCancel = keep what's currently loaded.`;
+  if(confirm(msg)){ DB=o.db; normalizeDB(); renderAll(); toast('Restored your saved work.'); return true; }
+  return false;
+}
+function timeAgo(ts){
+  const s=Math.floor((Date.now()-ts)/1000);
+  if(s<60) return 'just now';
+  if(s<3600) return Math.floor(s/60)+' min ago';
+  if(s<86400) return Math.floor(s/3600)+' hr ago';
+  return Math.floor(s/86400)+' day(s) ago';
+}
+// Ensure older/imported data has the fields newer code expects.
+function normalizeDB(){
+  DB.people.forEach(p=>{ if(p.gender===undefined)p.gender=''; if(!Array.isArray(p.gallery))p.gallery=p.gallery?[p.gallery]:[]; });
+}
+/* ---------- persistence (file) ---------- */
+function doExport(){
+  const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='family-records.json'; a.click();
+  dirtySinceExport=false; lastExportedAt=Date.now(); saveLocal();
+  toast('Exported family-records.json — keep this file safe.');
+}
+function doImport(){ document.getElementById('fileIn').click(); }
+document.getElementById('fileIn').addEventListener('change',e=>{
+  const file=e.target.files[0]; if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    let d; try{ d=JSON.parse(r.result); if(!d.people||!d.rels)throw 0; }
+    catch{ toast('That file could not be read as family records.'); return; }
+    // Confirm before replacing non-trivial existing work.
+    if(DB.people.length>0){
+      if(!confirm(`Import will REPLACE the ${DB.people.length} people currently loaded with ${d.people.length} from the file.\n\nOK = replace.  Cancel = keep current.\n\n(Tip: Export first if you're unsure.)`)) return;
+    }
+    DB=d; normalizeDB(); dirtySinceExport=true; saveLocal(); renderAll();
+    toast('Imported '+DB.people.length+' people.');
+  };
+  r.readAsText(file); e.target.value='';
+});
+
+// Warn if closing with changes not yet written to a file.
+window.addEventListener('beforeunload',e=>{
+  saveLocal();
+  if(dirtySinceExport && DB.people.length){ e.preventDefault(); e.returnValue=''; }
+});
+/* ---------- tabs ---------- */
+function showTab(t){
+  ['people','rels','graph'].forEach(x=>{
+    document.getElementById('p-'+x).classList.toggle('active',x===t);
+    document.getElementById('t-'+x).classList.toggle('active',x===t);
+  });
+  if(t==='rels')renderRels();
+  if(t==='graph')renderGraph(true);
+}
+function renderAll(){ renderPeople(); if(document.getElementById('p-rels').classList.contains('active'))renderRels(); if(document.getElementById('p-graph').classList.contains('active'))renderGraph(true); }
