@@ -1,0 +1,1239 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Records</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap');
+
+  :root{
+    --paper:#f6f3ec; --paper-2:#fffdf8; --ink:#23211c; --ink-soft:#5c574c;
+    --line:#ddd6c7; --line-strong:#c7bea9; --leaf:#3f6b4f; --leaf-soft:#e4ede4;
+    --rust:#a8552e; --rust-soft:#f3e3da; --grey:#9a9486;
+    --shadow:0 1px 2px rgba(35,33,28,.06),0 8px 24px rgba(35,33,28,.06); --r:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:Inter,system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+  header{border-bottom:1px solid var(--line);background:var(--paper-2)}
+  .head-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:22px 0 18px;flex-wrap:wrap}
+  h1{font-family:Fraunces,serif;font-weight:600;font-size:26px;margin:0;letter-spacing:-.01em}
+  h1 .sub{display:block;font-family:Inter;font-weight:400;font-size:12.5px;color:var(--ink-soft);letter-spacing:.04em;text-transform:uppercase;margin-top:3px}
+  .io{display:flex;gap:8px;flex-wrap:wrap}
+
+  button{font-family:inherit;font-size:14px;cursor:pointer;border-radius:8px;border:1px solid var(--line-strong);background:var(--paper-2);color:var(--ink);padding:8px 13px;transition:.12s;font-weight:500}
+  button:hover{border-color:var(--ink-soft)}
+  button:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+  button.primary{background:var(--leaf);border-color:var(--leaf);color:#fff}
+  button.primary:hover{background:#345b42}
+  button.rust{background:var(--rust);border-color:var(--rust);color:#fff}
+  button.rust:hover{background:#8f4626}
+  button.ghost{background:transparent;border-color:transparent;color:var(--ink-soft);padding:6px 8px}
+  button.ghost:hover{color:var(--ink);background:var(--leaf-soft)}
+  button.tiny{font-size:12.5px;padding:5px 9px}
+
+  nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding-top:4px}
+  nav.tabs button{border:none;border-radius:0;background:none;padding:11px 4px;margin-right:18px;color:var(--ink-soft);font-weight:500;border-bottom:2px solid transparent}
+  nav.tabs button.active{color:var(--ink);border-bottom-color:var(--rust)}
+  nav.tabs button:hover{color:var(--ink)}
+
+  main{padding:26px 0 80px}
+  .panel{display:none}
+  .panel.active{display:block}
+
+  .sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;flex-wrap:wrap}
+  .sec-head h2{font-family:Fraunces,serif;font-weight:600;font-size:19px;margin:0}
+  .count{font-family:Spline Sans Mono,monospace;font-size:12px;color:var(--ink-soft);background:var(--leaf-soft);padding:2px 8px;border-radius:20px}
+
+  .toolbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  input[type=text],input[type=search],input.f,select.f,textarea.f{font-family:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line-strong);border-radius:8px;background:var(--paper-2);color:var(--ink);width:100%}
+  input.date{font-family:Spline Sans Mono,monospace}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--leaf);outline-offset:-1px;border-color:var(--leaf)}
+  .search{flex:1;min-width:200px}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:12px}
+  .card{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);position:relative}
+  .card .nm{font-family:Fraunces,serif;font-weight:600;font-size:16.5px;line-height:1.2;padding-right:20px}
+  .card .meta{font-family:Spline Sans Mono,monospace;font-size:12px;color:var(--ink-soft);margin-top:6px;line-height:1.7}
+  .card .meta .lbl{color:var(--line-strong)}
+  .card .rels{margin-top:9px;font-size:12.5px;color:var(--ink-soft);border-top:1px dashed var(--line);padding-top:8px}
+  .card .rels b{color:var(--ink);font-weight:600}
+  .card .acts{position:absolute;top:10px;right:8px;display:flex;gap:2px}
+  .pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;border:1px solid var(--line);margin:2px 3px 0 0;color:var(--ink-soft)}
+  .pill.m{background:var(--leaf-soft);border-color:var(--leaf-soft);color:var(--leaf)}
+  .pill.d{background:var(--rust-soft);border-color:var(--rust-soft);color:var(--rust)}
+
+  .empty{border:1.5px dashed var(--line-strong);border-radius:var(--r);padding:40px 24px;text-align:center;color:var(--ink-soft)}
+  .empty h3{font-family:Fraunces,serif;color:var(--ink);margin:0 0 6px;font-weight:600}
+
+  .scrim{position:fixed;inset:0;background:rgba(35,33,28,.4);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow:auto}
+  .scrim.open{display:flex}
+  .modal{background:var(--paper-2);border-radius:14px;max-width:520px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.25);border:1px solid var(--line)}
+  .modal h3{font-family:Fraunces,serif;font-size:19px;margin:0;padding:20px 22px;border-bottom:1px solid var(--line);font-weight:600}
+  .modal .body{padding:18px 22px}
+  .modal .foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .fld{margin-bottom:14px}
+  .modal-wide{max-width:640px}
+  .person-edit-grid{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:start}
+  .photo-col{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .avatar-edit{width:110px;height:110px;border-radius:12px;border:2px dashed var(--line-strong);background:var(--paper);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;color:var(--ink-soft);font-size:13px;font-weight:600}
+  .avatar-edit:hover{border-color:var(--leaf)}
+  .avatar-edit img{width:100%;height:100%;object-fit:cover}
+  textarea.f{resize:vertical;font-family:inherit;line-height:1.5}
+  @media(max-width:600px){.person-edit-grid{grid-template-columns:1fr;justify-items:center}}
+
+  /* avatar on cards + tree */
+  .avatar{border-radius:50%;object-fit:cover;background:var(--leaf-soft);flex:none}
+  .card-head{display:flex;gap:11px;align-items:flex-start}
+  .card .avatar{width:42px;height:42px}
+  .avatar-fallback{display:flex;align-items:center;justify-content:center;font-family:Fraunces,serif;font-weight:600;color:var(--leaf);background:var(--leaf-soft);border-radius:50%}
+
+  /* detail view */
+  .detail-head{display:flex;gap:18px;padding:22px 22px 16px;border-bottom:1px solid var(--line);align-items:flex-start}
+  .detail-head .avatar,.detail-head .avatar-fallback{width:88px;height:88px;font-size:30px}
+  .detail-head .nm{font-family:Fraunces,serif;font-size:23px;font-weight:600;line-height:1.15}
+  .detail-head .sub{font-family:Spline Sans Mono,monospace;font-size:12.5px;color:var(--ink-soft);margin-top:5px;line-height:1.7}
+  .detail-body{padding:18px 22px;max-height:55vh;overflow:auto}
+  .detail-sec{margin-bottom:18px}
+  .detail-sec h4{font-family:Inter;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:0 0 8px;font-weight:600}
+  .detail-sec p{margin:0;white-space:pre-wrap;line-height:1.6}
+  .rel-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .rel-chip{font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:20px;background:var(--paper-2);cursor:pointer}
+  .rel-chip:hover{border-color:var(--leaf);background:var(--leaf-soft)}
+  .rel-chip .role{color:var(--ink-soft);font-size:11px}
+  .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+  .gallery img{width:100%;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+  .gallery .broken{display:flex;align-items:center;justify-content:center;height:96px;border:1px dashed var(--line-strong);border-radius:8px;font-size:11px;color:var(--ink-soft);text-align:center;padding:4px}
+
+  /* search + relate bar */
+  .tool-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+  .relate-box{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:16px;box-shadow:var(--shadow)}
+  .relate-row{display:grid;grid-template-columns:1fr auto 1fr auto;gap:10px;align-items:end}
+  .relate-result{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  .relate-headline{font-family:Fraunces,serif;font-size:18px;font-weight:600;margin-bottom:4px}
+  .relate-path{font-size:13px;color:var(--ink-soft);line-height:1.8}
+  .relate-path .step{display:inline-block;padding:2px 8px;background:var(--leaf-soft);border-radius:14px;margin:2px 0}
+  @media(max-width:680px){.relate-row{grid-template-columns:1fr}}
+  .fld label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;letter-spacing:.01em}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .hint{font-size:12px;color:var(--ink-soft);margin-top:5px}
+
+  .rel-form{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:18px;box-shadow:var(--shadow)}
+  .rel-form .row{display:grid;grid-template-columns:1fr auto 1fr auto auto;gap:10px;align-items:end}
+  .rel-list{display:flex;flex-direction:column;gap:8px}
+  .rel-item{display:flex;align-items:center;gap:10px;background:var(--paper-2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px}
+  .rel-item .verb{font-size:12px;color:var(--ink-soft);font-style:italic}
+  .rel-item .who{font-weight:600}
+  @media(max-width:680px){.rel-form .row{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+
+  /* ---------- Graph ---------- */
+  .graph-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .graph-bar label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
+  .graph-bar .spacer{flex:1}
+  .scope-panel{display:none;border:1px solid var(--line);border-radius:var(--r);background:var(--paper-2);padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .scope-panel.open{display:block}
+  .scope-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+  .scope-item label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:6px}
+  .scope-item label b{color:var(--rust);font-family:Spline Sans Mono,monospace;font-weight:500}
+  .scope-item input[type=range]{width:100%;accent-color:var(--leaf);cursor:pointer}
+  .scope-item.checks{display:flex;flex-direction:column;gap:7px;justify-content:center;font-size:13px;color:var(--ink)}
+  .scope-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .zoomctl{display:flex;gap:4px;align-items:center}
+  .zoomctl button{padding:5px 11px;font-size:15px;line-height:1}
+  .zoomlvl{font-family:Spline Sans Mono,monospace;font-size:12px;color:var(--ink-soft);min-width:42px;text-align:center}
+  .graph-wrap{border:1px solid var(--line);border-radius:var(--r);
+    background:radial-gradient(var(--line) .7px,transparent .7px);background-size:22px 22px;background-color:var(--paper-2);
+    overflow:hidden;position:relative;height:560px;cursor:grab}
+  .graph-wrap.dragging{cursor:grabbing}
+  #viewport{position:absolute;top:0;left:0;transform-origin:0 0}
+  svg{display:block}
+  .node rect{fill:var(--paper-2);stroke:var(--line-strong);stroke-width:1.5}
+  .node.focus rect{stroke:var(--rust);stroke-width:2.5}
+  .node.dim rect{stroke:var(--grey);stroke-dasharray:3 3;opacity:.7}
+  .node text{font-family:Inter;font-size:13px;fill:var(--ink);font-weight:600}
+  .node.dim text{fill:var(--ink-soft)}
+  .node text.dt{font-family:Spline Sans Mono,monospace;font-size:10.5px;fill:var(--ink-soft);font-weight:400}
+  .lineage{stroke:var(--leaf);stroke-width:1.7;fill:none}
+  .bond{stroke-width:3;fill:none}
+  .bond.current{stroke:var(--rust)}
+  .bond.past{stroke:var(--grey);stroke-width:1.6;stroke-dasharray:5 4}
+  .bondlabel{font-family:Spline Sans Mono,monospace;font-size:9px;fill:var(--ink-soft);text-anchor:middle}
+
+  .lgd{font-size:12px;color:var(--ink-soft);margin-top:10px;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+  .lgd i{display:inline-block;width:22px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:99}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- Print: clean tree only ---------- */
+  @media print{
+    header,nav.tabs,.graph-bar,.lgd,.hint,.toast,#p-people,#p-rels{display:none !important}
+    .panel{display:none !important}
+    #p-graph.active{display:block !important}
+    .sec-head{display:none}
+    body{background:#fff}
+    .graph-wrap{border:none;background:#fff;height:auto;overflow:visible}
+    #viewport{position:static;transform:none !important}
+    @page{margin:1cm}
+  }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="head-row">
+      <h1>Family Records<span class="sub">A working archive · v2</span></h1>
+      <div class="io">
+        <button class="tiny" onclick="doImport()">Import file</button>
+        <button class="tiny" onclick="doExport()">Export file</button>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button id="t-people" class="active" onclick="showTab('people')">People</button>
+      <button id="t-rels" onclick="showTab('rels')">Relationships</button>
+      <button id="t-graph" onclick="showTab('graph')">Tree view</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="p-people" class="panel active">
+    <div class="sec-head">
+      <h2>People <span class="count" id="peopleCount">0</span></h2>
+      <button class="primary" onclick="openPerson()">+ Add person</button>
+    </div>
+    <div class="toolbar">
+      <input type="search" class="search" id="search" placeholder="Search by name, place, contact, notes…" oninput="renderPeople()">
+      <button class="tiny" onclick="toggleRelate()" id="relateBtn">How are two people related? ▾</button>
+    </div>
+    <div class="relate-box" id="relateBox" style="display:none">
+      <div class="relate-row">
+        <div><label style="font-size:12.5px;font-weight:600;color:var(--ink-soft);display:block;margin-bottom:5px">Person A</label><select class="f" id="relA"></select></div>
+        <div style="align-self:center;color:var(--ink-soft);font-size:13px;padding-bottom:9px">to</div>
+        <div><label style="font-size:12.5px;font-weight:600;color:var(--ink-soft);display:block;margin-bottom:5px">Person B</label><select class="f" id="relB"></select></div>
+        <div><button class="primary" onclick="computeRelation()">Find relation</button></div>
+      </div>
+      <div id="relateResult"></div>
+    </div>
+    <div id="peopleArea"></div>
+  </section>
+
+  <section id="p-rels" class="panel">
+    <div class="sec-head"><h2>Relationships <span class="count" id="relCount">0</span></h2></div>
+    <div class="rel-form">
+      <div class="row">
+        <div><label for="rA">Person</label><select class="f" id="rA"></select></div>
+        <div><label for="rType">is the…</label>
+          <select class="f" id="rType" onchange="syncRelLabels()">
+            <option value="parent">parent of</option>
+            <option value="partner-married">spouse of (current)</option>
+            <option value="partner-partnered">partner of (current)</option>
+            <option value="partner-divorced">divorced from (past)</option>
+            <option value="partner-separated">separated from (past)</option>
+          </select>
+        </div>
+        <div><label for="rB" id="rBlabel">Person</label><select class="f" id="rB"></select></div>
+        <div id="rYearWrap"><label for="rYear">Year</label><input type="text" class="f date" id="rYear" placeholder="e.g. 1992" style="max-width:90px"></div>
+        <div><button class="primary" onclick="addRel()">Add</button></div>
+      </div>
+      <div class="hint" id="relHint"></div>
+    </div>
+    <div class="rel-list" id="relList"></div>
+  </section>
+
+  <section id="p-graph" class="panel">
+    <div class="sec-head"><h2>Tree view</h2></div>
+    <div class="graph-bar">
+      <label for="gFocus">Center on</label>
+      <select class="f" id="gFocus" style="max-width:200px" onchange="renderGraph(true)"></select>
+      <label for="gDir">View</label>
+      <select class="f" id="gDir" style="max-width:215px" onchange="onModeChange()">
+        <option value="down">⬇ Descendants of this person</option>
+        <option value="both">Ancestors + descendants</option>
+        <option value="up">Ancestors only</option>
+      </select>
+      <button class="tiny" id="scopeBtn" onclick="toggleScope()">Scope ▾</button>
+      <div class="spacer"></div>
+      <div class="zoomctl">
+        <button onclick="zoomBy(-1)" title="Zoom out">–</button>
+        <span class="zoomlvl" id="zoomLvl">100%</span>
+        <button onclick="zoomBy(1)" title="Zoom in">+</button>
+        <button class="tiny" onclick="fitGraph()">Fit</button>
+        <button class="tiny" onclick="window.print()">Print</button>
+      </div>
+    </div>
+    <div class="scope-panel" id="scopePanel">
+      <div class="scope-grid">
+        <div class="scope-item">
+          <label>Generations up <b id="upVal">all</b></label>
+          <input type="range" id="gUp" min="0" max="8" value="8" oninput="document.getElementById('upVal').textContent=this.value==8?'all':this.value;renderGraph(true)">
+        </div>
+        <div class="scope-item">
+          <label>Generations down <b id="downVal">all</b></label>
+          <input type="range" id="gDown" min="0" max="8" value="8" oninput="document.getElementById('downVal').textContent=this.value==8?'all':this.value;renderGraph(true)">
+        </div>
+        <div class="scope-item">
+          <label>Ancestors: which parent line</label>
+          <select class="f" id="gLine" onchange="renderGraph(true)">
+            <option value="all">Both parents (full tree)</option>
+            <option value="p1">First parent's line only</option>
+            <option value="p2">Second parent's line only</option>
+          </select>
+        </div>
+        <div class="scope-item checks">
+          <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="gSpouses" checked onchange="renderGraph(true)"> Show married-in spouses</label>
+          <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="gPast" checked onchange="renderGraph(true)"> Show ex-partners</label>
+          <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="gImmediate" onchange="renderGraph(true)"> Immediate family only</label>
+          <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="gLivingOnly" onchange="renderGraph(true)"> Living people only</label>
+        </div>
+      </div>
+      <div class="scope-foot">
+        <span class="hint" id="scopeStatus" style="margin:0"></span>
+        <button class="tiny" onclick="resetScope()">Reset scope</button>
+      </div>
+    </div>
+    <div class="graph-wrap" id="graphWrap">
+      <div id="viewport"><svg id="svg" width="100" height="100"></svg></div>
+    </div>
+    <div class="lgd">
+      <span><i style="border-color:var(--leaf)"></i>Descent line</span>
+      <span><i style="border-color:var(--rust)"></i>Current union</span>
+      <span><i style="border-color:var(--grey);border-top-style:dashed"></i>Past union</span>
+      <span style="color:var(--rust)">▭ Centered person</span>
+    </div>
+    <p class="hint">Drag to pan, scroll or use +/– to zoom. Couples sit bonded together; each child descends from the specific union it belongs to. Click any box to recenter.</p>
+  </section>
+</main>
+
+<div class="scrim" id="scrim">
+  <div class="modal modal-wide">
+    <h3 id="modalTitle">Add person</h3>
+    <div class="body">
+      <input type="hidden" id="pid">
+      <div class="person-edit-grid">
+        <div class="photo-col">
+          <div class="avatar-edit" id="avatarPreview" onclick="document.getElementById('photoIn').click()" title="Click to add a profile photo">
+            <span id="avatarPlaceholder">+ Photo</span>
+          </div>
+          <button class="tiny" type="button" onclick="document.getElementById('photoIn').click()">Set photo</button>
+          <button class="tiny ghost" type="button" id="photoClearBtn" onclick="clearPhoto()" style="display:none">Remove</button>
+          <input type="file" id="photoIn" accept="image/*" style="display:none" onchange="onPhotoPicked(event)">
+        </div>
+        <div class="fields-col">
+          <div class="two">
+            <div class="fld"><label>First / given name</label><input type="text" class="f" id="f_first"></div>
+            <div class="fld"><label>Last / family name</label><input type="text" class="f" id="f_last"></div>
+          </div>
+          <div class="fld"><label>Maiden / other name <span style="font-weight:400">(optional)</span></label><input type="text" class="f" id="f_maiden"></div>
+          <div class="two">
+            <div class="fld"><label>Born</label><input type="text" class="f date" id="f_born" placeholder="YYYY-MM-DD or year"></div>
+            <div class="fld"><label>Died <span style="font-weight:400">(blank if living)</span></label><input type="text" class="f date" id="f_died" placeholder="YYYY-MM-DD or year"></div>
+          </div>
+          <div class="two">
+            <div class="fld"><label>Birthplace</label><input type="text" class="f" id="f_bplace"></div>
+            <div class="fld"><label>Place of death / residence</label><input type="text" class="f" id="f_dplace"></div>
+          </div>
+          <div class="fld"><label>Contact <span style="font-weight:400">(email, phone, etc.)</span></label><input type="text" class="f" id="f_contact" placeholder="e.g. name@email.com · 555-1234"></div>
+        </div>
+      </div>
+      <div class="fld"><label>Notes / story</label><textarea class="f" id="f_notes" rows="3" placeholder="Anything worth remembering — origins, character, milestones…"></textarea></div>
+      <div class="fld">
+        <label>Additional photos <span style="font-weight:400">(paste image links, one per line)</span></label>
+        <textarea class="f" id="f_gallery" rows="2" placeholder="https://example.com/grandpa-1960.jpg"></textarea>
+        <div class="hint">Linked photos keep your file small but need internet to load. The profile photo above is stored in your file so it always works.</div>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="rust ghost" id="delBtn" onclick="deletePerson()" style="visibility:hidden">Delete person</button>
+      <div style="display:flex;gap:8px">
+        <button onclick="closeModal()">Cancel</button>
+        <button class="primary" onclick="savePerson()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Person detail view -->
+<div class="scrim" id="detailScrim">
+  <div class="modal modal-wide" id="detailModal"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="fileIn" accept="application/json,.json" style="display:none">
+
+<script>
+/* ============================================================
+   DATA MODEL — unchanged graph: people + typed relationship links.
+   The v2 work is entirely in the layout engine below.
+   ============================================================ */
+let DB = { version:1, people:[], rels:[] };
+const uid = () => Math.random().toString(36).slice(2,9);
+
+/* ---------- persistence ---------- */
+function doExport(){
+  const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='family-records.json'; a.click();
+  toast('Exported family-records.json — keep this file safe.');
+}
+function doImport(){ document.getElementById('fileIn').click(); }
+document.getElementById('fileIn').addEventListener('change',e=>{
+  const file=e.target.files[0]; if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.people||!d.rels)throw 0; DB=d; renderAll(); toast('Imported '+DB.people.length+' people.'); }catch{ toast('That file could not be read as family records.'); } };
+  r.readAsText(file); e.target.value='';
+});
+
+/* ---------- helpers ---------- */
+const byId = id => DB.people.find(p=>p.id===id);
+function fullName(p){ if(!p)return'Unknown'; const m=p.maiden?` (${p.maiden})`:''; return ([p.first,p.last].filter(Boolean).join(' ').trim()+m)||'Unnamed'; }
+function shortName(p){ return p?([p.first,p.last].filter(Boolean).join(' ').trim()||'Unnamed'):'Unknown'; }
+function lifespan(p){ const b=p.born||'',d=p.died||''; if(!b&&!d)return''; return `${b||'?'} – ${d||'living'}`; }
+const isCurrent = type => type==='partner-married'||type==='partner-partnered';
+function initials(p){ return ((p.first||'?')[0]||'')+((p.last||'')[0]||''); }
+// avatar as <img> if photo exists, else initials fallback circle
+function avatarHTML(p,size){
+  if(p.photo) return `<img class="avatar" style="width:${size}px;height:${size}px" src="${p.photo}" alt="">`;
+  return `<span class="avatar avatar-fallback" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.38)}px">${escapeHtml(initials(p))}</span>`;
+}
+
+/* ---------- tabs ---------- */
+function showTab(t){
+  ['people','rels','graph'].forEach(x=>{
+    document.getElementById('p-'+x).classList.toggle('active',x===t);
+    document.getElementById('t-'+x).classList.toggle('active',x===t);
+  });
+  if(t==='rels')renderRels();
+  if(t==='graph')renderGraph(true);
+}
+
+/* ---------- PEOPLE ---------- */
+let editPhoto=null;  // holds the in-progress profile photo (data URL) while editing
+function openPerson(id){
+  document.getElementById('pid').value=id||'';
+  const p=id?byId(id):{};
+  ['first','last','maiden','born','died','bplace','dplace','contact','notes'].forEach(k=>{document.getElementById('f_'+k).value=p[k]||'';});
+  document.getElementById('f_gallery').value=(p.gallery||[]).join('\n');
+  editPhoto=p.photo||null;
+  renderAvatarPreview();
+  document.getElementById('modalTitle').textContent=id?'Edit person':'Add person';
+  document.getElementById('delBtn').style.visibility=id?'visible':'hidden';
+  document.getElementById('detailScrim').classList.remove('open');
+  document.getElementById('scrim').classList.add('open');
+  document.getElementById('f_first').focus();
+}
+function renderAvatarPreview(){
+  const box=document.getElementById('avatarPreview');
+  const clr=document.getElementById('photoClearBtn');
+  if(editPhoto){ box.innerHTML=`<img src="${editPhoto}" alt="">`; clr.style.display=''; }
+  else { box.innerHTML=`<span id="avatarPlaceholder">+ Photo</span>`; clr.style.display='none'; }
+}
+function clearPhoto(){ editPhoto=null; renderAvatarPreview(); }
+function onPhotoPicked(e){
+  const file=e.target.files[0]; if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>downscaleImage(r.result,256,dataUrl=>{ editPhoto=dataUrl; renderAvatarPreview(); });
+  r.readAsDataURL(file); e.target.value='';
+}
+// Downscale an image to maxDim px (longest side) as JPEG, to keep the file small.
+function downscaleImage(src,maxDim,cb){
+  const img=new Image();
+  img.onload=()=>{
+    let {width:w,height:h}=img;
+    const scale=Math.min(1,maxDim/Math.max(w,h));
+    w=Math.round(w*scale); h=Math.round(h*scale);
+    const c=document.createElement('canvas'); c.width=w; c.height=h;
+    c.getContext('2d').drawImage(img,0,0,w,h);
+    try{ cb(c.toDataURL('image/jpeg',0.82)); }catch{ cb(src); }
+  };
+  img.onerror=()=>cb(src);
+  img.src=src;
+}
+function closeModal(){ document.getElementById('scrim').classList.remove('open'); }
+function savePerson(){
+  const id=document.getElementById('pid').value;
+  const get=k=>document.getElementById('f_'+k).value.trim();
+  if(!get('first')&&!get('last')){ toast('Give the person at least a first or last name.'); return; }
+  const gallery=get('gallery').split('\n').map(s=>s.trim()).filter(Boolean);
+  const rec={first:get('first'),last:get('last'),maiden:get('maiden'),born:get('born'),died:get('died'),
+    bplace:get('bplace'),dplace:get('dplace'),contact:get('contact'),notes:get('notes'),
+    photo:editPhoto||'',gallery};
+  if(id){ Object.assign(byId(id),rec); } else { rec.id=uid(); DB.people.push(rec); }
+  closeModal(); renderAll(); toast('Saved.');
+}
+function deletePerson(){
+  const id=document.getElementById('pid').value; if(!id)return;
+  if(!confirm('Delete this person and all their relationship links?'))return;
+  DB.people=DB.people.filter(p=>p.id!==id);
+  DB.rels=DB.rels.filter(r=>r.a!==id&&r.b!==id);
+  closeModal(); renderAll(); toast('Deleted.');
+}
+function relsFor(id){
+  const parents=[],children=[],partners=[];
+  DB.rels.forEach(r=>{
+    if(r.type==='parent'){ if(r.b===id)parents.push(byId(r.a)); if(r.a===id)children.push(byId(r.b)); }
+    else if(r.type.startsWith('partner')){
+      if(r.a===id)partners.push({p:byId(r.b),status:r.type.split('-')[1]});
+      if(r.b===id)partners.push({p:byId(r.a),status:r.type.split('-')[1]});
+    }
+  });
+  return {parents,children,partners};
+}
+function renderPeople(){
+  const q=document.getElementById('search').value.toLowerCase();
+  const list=DB.people.filter(p=>(fullName(p)+' '+(p.bplace||'')+' '+(p.dplace||'')+' '+(p.contact||'')+' '+(p.notes||'')).toLowerCase().includes(q))
+    .sort((a,b)=>shortName(a).localeCompare(shortName(b)));
+  document.getElementById('peopleCount').textContent=DB.people.length;
+  const area=document.getElementById('peopleArea');
+  if(DB.people.length===0){
+    area.innerHTML=`<div class="empty"><h3>No one here yet</h3><p>Add the first family member to begin.</p><button class="primary" onclick="openPerson()">+ Add the first person</button></div>`;
+    return;
+  }
+  area.innerHTML=`<div class="cards">${list.map(p=>{
+    const {parents,children,partners}=relsFor(p.id); const ls=lifespan(p); let rels='';
+    if(parents.length)rels+=`<div><b>Parents:</b> ${parents.map(x=>shortName(x)).join(', ')}</div>`;
+    if(partners.length)rels+=`<div>${partners.map(pt=>`<span class="pill ${pt.status==='married'?'m':(pt.status==='divorced'||pt.status==='separated')?'d':''}">${pt.status}: ${shortName(pt.p)}</span>`).join('')}</div>`;
+    if(children.length)rels+=`<div><b>Children:</b> ${children.map(x=>shortName(x)).join(', ')}</div>`;
+    return `<div class="card"><div class="acts"><button class="ghost tiny" onclick="event.stopPropagation();openPerson('${p.id}')">Edit</button></div>
+      <div class="card-head" style="cursor:pointer" onclick="openDetail('${p.id}')">
+        ${avatarHTML(p,42)}
+        <div>
+          <div class="nm">${escapeHtml(fullName(p))}</div>
+          <div class="meta">${ls?`<div><span class="lbl">life </span>${escapeHtml(ls)}</div>`:''}${p.contact?`<div><span class="lbl">tel  </span>${escapeHtml(p.contact)}</div>`:''}${p.bplace?`<div><span class="lbl">born </span>${escapeHtml(p.bplace)}</div>`:''}</div>
+        </div>
+      </div>
+      ${rels?`<div class="rels">${rels}</div>`:''}</div>`;
+  }).join('')}</div>`;
+}
+
+/* ---------- DETAIL VIEW ---------- */
+function openDetail(id){
+  const p=byId(id); if(!p)return;
+  const {parents,children,partners}=relsFor(id);
+  const chip=(x,role)=>`<span class="rel-chip" onclick="openDetail('${x.id}')">${escapeHtml(shortName(x))} <span class="role">${role}</span></span>`;
+  let relHtml='';
+  if(parents.length) relHtml+=`<div class="detail-sec"><h4>Parents</h4><div class="rel-chips">${parents.map(x=>chip(x,'')).join('')}</div></div>`;
+  if(partners.length) relHtml+=`<div class="detail-sec"><h4>Partners</h4><div class="rel-chips">${partners.map(pt=>chip(pt.p,pt.status)).join('')}</div></div>`;
+  if(children.length) relHtml+=`<div class="detail-sec"><h4>Children</h4><div class="rel-chips">${children.map(x=>chip(x,'')).join('')}</div></div>`;
+  const gallery=(p.gallery||[]);
+  const galleryHtml=gallery.length?`<div class="detail-sec"><h4>Photos</h4><div class="gallery">${gallery.map(u=>`<img src="${escapeHtml(u)}" onerror="this.outerHTML='<div class=&quot;broken&quot;>image link broken</div>'" onclick="window.open('${escapeHtml(u)}','_blank')">`).join('')}</div></div>`:'';
+  const place=[p.bplace?'b. '+p.bplace:'',p.dplace?(p.died?'d. ':'res. ')+p.dplace:''].filter(Boolean).join('  ·  ');
+  document.getElementById('detailModal').innerHTML=`
+    <div class="detail-head">
+      ${avatarHTML(p,88)}
+      <div style="flex:1">
+        <div class="nm">${escapeHtml(fullName(p))}</div>
+        <div class="sub">${lifespan(p)?escapeHtml(lifespan(p)):''}${p.contact?'<br>'+escapeHtml(p.contact):''}${place?'<br>'+escapeHtml(place):''}</div>
+      </div>
+      <button class="tiny" onclick="openPerson('${p.id}')">Edit</button>
+    </div>
+    <div class="detail-body">
+      ${p.notes?`<div class="detail-sec"><h4>Notes</h4><p>${escapeHtml(p.notes)}</p></div>`:''}
+      ${galleryHtml}
+      ${relHtml||'<div class="detail-sec"><p style="color:var(--ink-soft)">No relationships recorded yet.</p></div>'}
+    </div>
+    <div class="foot"><div></div><div style="display:flex;gap:8px">
+      <button onclick="closeDetail()">Close</button>
+      <button class="primary" onclick="centerOnInTree('${p.id}')">Show in tree</button>
+    </div></div>`;
+  document.getElementById('detailScrim').classList.add('open');
+}
+function closeDetail(){ document.getElementById('detailScrim').classList.remove('open'); }
+function centerOnInTree(id){
+  closeDetail();
+  showTab('graph');
+  document.getElementById('gFocus').value=id;
+  renderGraph(true);
+}
+
+/* ---------- HOW ARE TWO PEOPLE RELATED ---------- */
+function toggleRelate(){
+  const box=document.getElementById('relateBox');
+  const open=box.style.display==='none';
+  box.style.display=open?'block':'none';
+  document.getElementById('relateBtn').textContent=open?'How are two people related? ▴':'How are two people related? ▾';
+  if(open){ fillSelect(document.getElementById('relA'),'— person A —'); fillSelect(document.getElementById('relB'),'— person B —'); }
+}
+// map of personId -> generations-up distance to each ancestor (0 = self)
+function ancestorDistances(id){
+  const dist={[id]:0}; const q=[[id,0]];
+  while(q.length){ const [cur,d]=q.shift();
+    parentsOf(cur).forEach(p=>{ if(dist[p]===undefined||d+1<dist[p]){ dist[p]=d+1; q.push([p,d+1]); } });
+  }
+  return dist;
+}
+function ordinal(n){ const s=['th','st','nd','rd'],v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
+function timesRemoved(n){ return n===1?'once removed':n===2?'twice removed':n===3?'thrice removed':n+' times removed'; }
+
+// Core: classify the consanguineous (blood) relationship from A to B.
+function kinshipTerm(aDist,bDist,genderB){
+  // aDist = generations from common ancestor down to A; bDist = down to B
+  if(aDist===0&&bDist===0) return 'the same person';
+  // direct line
+  if(aDist===0) return descendTerm(bDist);        // B is A's descendant
+  if(bDist===0) return ascendTerm(aDist);          // B is A's ancestor
+  if(aDist===1&&bDist===1) return 'sibling';
+  // aunt/uncle & niece/nephew (one side is 1)
+  if(aDist===1){ // B is aDist=1 (A is parent-level), B deeper -> B is A's niece/nephew line
+    const greats=bDist-2; return (greats>0?greatPrefix(greats):'')+'niece or nephew';
+  }
+  if(bDist===1){ const greats=aDist-2; return (greats>0?greatPrefix(greats):'')+'aunt or uncle'; }
+  // cousins
+  const cousinDegree=Math.min(aDist,bDist)-1;
+  const removed=Math.abs(aDist-bDist);
+  let term=ordinal(cousinDegree)+' cousin';
+  if(removed) term+=' '+timesRemoved(removed);
+  return term;
+}
+function descendTerm(d){ // B is d generations below A
+  if(d===1) return 'child'; if(d===2) return 'grandchild';
+  return greatPrefix(d-2)+'grandchild';
+}
+function ascendTerm(d){ // B is d generations above A
+  if(d===1) return 'parent'; if(d===2) return 'grandparent';
+  return greatPrefix(d-2)+'grandparent';
+}
+function greatPrefix(n){ return 'great-'.repeat(n)+(n>0?'':''); }
+
+function computeRelation(){
+  const a=document.getElementById('relA').value, b=document.getElementById('relB').value;
+  const out=document.getElementById('relateResult');
+  if(!a||!b){ out.innerHTML='<div class="relate-result" style="color:var(--ink-soft)">Pick two people.</div>'; return; }
+  if(a===b){ out.innerHTML='<div class="relate-result">They are the same person.</div>'; return; }
+  const A=byId(a), B=byId(b);
+
+  // 1) direct spouse?
+  const spouseRel=DB.rels.find(r=>r.type.startsWith('partner')&&((r.a===a&&r.b===b)||(r.a===b&&r.b===a)));
+  // 2) blood: find common ancestors
+  const da=ancestorDistances(a), db=ancestorDistances(b);
+  const common=Object.keys(da).filter(x=>db[x]!==undefined);
+  let best=null;
+  common.forEach(x=>{ const tot=da[x]+db[x]; if(!best||tot<best.tot) best={anc:x,tot,ad:da[x],bd:db[x]}; });
+
+  let headline='', path='';
+  if(best && !(best.ad===0&&best.bd===0)){
+    // B's relationship TO A: B is 'bd' down, A is 'ad' down from common ancestor
+    const term=kinshipTerm(best.ad,best.bd);
+    headline=`${shortName(B)} is ${shortName(A)}'s <b>${term}</b>.`;
+    const ancName=shortName(byId(best.anc));
+    if(best.anc===a) path=`${shortName(B)} descends directly from ${shortName(A)}.`;
+    else if(best.anc===b) path=`${shortName(A)} descends directly from ${shortName(B)}.`;
+    else path=`Their nearest shared ancestor is <span class="step">${escapeHtml(ancName)}</span> — ${shortName(A)} is ${best.ad} generation${best.ad>1?'s':''} down, ${shortName(B)} is ${best.bd} down.`;
+  } else if(spouseRel){
+    const st=spouseRel.type.split('-')[1];
+    headline=`${shortName(B)} is ${shortName(A)}'s <b>${st==='married'?'spouse':st==='partnered'?'partner':'former '+(st)+' partner'}</b>.`;
+  } else if(spouseRel===undefined && marriedInPath(a,b)){
+    headline=marriedInPath(a,b);
+  } else {
+    headline=`No blood or marriage connection found between ${shortName(A)} and ${shortName(B)} in the recorded data.`;
+    path='They may still be connected through people not yet entered, or only by marriage further out than this tool traces.';
+  }
+  // if also spouses AND blood (rare), mention both
+  if(best && !(best.ad===0&&best.bd===0) && spouseRel){
+    path+=` They are also recorded as partners.`;
+  }
+  out.innerHTML=`<div class="relate-result"><div class="relate-headline">${headline}</div>${path?`<div class="relate-path">${path}</div>`:''}</div>`;
+}
+// detect simple married-in relationships (A's relative married B, etc.) — one hop
+function marriedInPath(a,b){
+  // is B the spouse of one of A's blood relatives?
+  const da=ancestorDistances(a);
+  for(const r of DB.rels){
+    if(!r.type.startsWith('partner')) continue;
+    const pair=[r.a,r.b];
+    if(pair.includes(b)){
+      const other=r.a===b?r.b:r.a;
+      // is 'other' a blood relative of A?
+      const dOther=ancestorDistances(other), dA=ancestorDistances(a);
+      const sharesAnc=Object.keys(dOther).some(x=>dA[x]!==undefined);
+      if(sharesAnc) return `${shortName(byId(b))} is connected to ${shortName(byId(a))} by marriage (married to ${shortName(byId(other))}, a blood relative).`;
+    }
+  }
+  return null;
+}
+
+/* ---------- RELATIONSHIPS ---------- */
+function fillSelect(sel,placeholder){
+  const opts=DB.people.slice().sort((a,b)=>shortName(a).localeCompare(shortName(b)))
+    .map(p=>`<option value="${p.id}">${escapeHtml(shortName(p))}${p.born?' · '+escapeHtml(p.born):''}</option>`).join('');
+  sel.innerHTML=(placeholder?`<option value="">${placeholder}</option>`:'')+opts;
+}
+function syncRelLabels(){
+  const t=document.getElementById('rType').value;
+  document.getElementById('rBlabel').textContent=(t==='parent')?'child':'and';
+  document.getElementById('rYearWrap').style.display=(t==='parent')?'none':'';
+  document.getElementById('relHint').textContent=(t==='parent')
+    ?'Parent → child. Add one link per child, per parent.'
+    :'Couples are mutual — add once. Year is optional. Current unions draw solid; past unions draw dashed.';
+}
+function addRel(){
+  const a=document.getElementById('rA').value,b=document.getElementById('rB').value,type=document.getElementById('rType').value;
+  const year=document.getElementById('rYear').value.trim();
+  if(!a||!b){ toast('Pick two people.'); return; }
+  if(a===b){ toast('A person can’t be linked to themselves.'); return; }
+  const dup=DB.rels.some(r=>r.type===type&&((r.a===a&&r.b===b)||(type.startsWith('partner')&&r.a===b&&r.b===a)));
+  if(dup){ toast('That link already exists.'); return; }
+  if(type==='parent'&&DB.rels.some(r=>r.type==='parent'&&r.a===b&&r.b===a)){ toast('That would make a parent their own child.'); return; }
+  const rec={id:uid(),type,a,b}; if(type.startsWith('partner')&&year) rec.year=year;
+  DB.rels.push(rec); document.getElementById('rYear').value=''; renderAll(); toast('Linked.');
+}
+function removeRel(id){ DB.rels=DB.rels.filter(r=>r.id!==id); renderAll(); }
+function renderRels(){
+  fillSelect(document.getElementById('rA'),'— choose —');
+  fillSelect(document.getElementById('rB'),'— choose —'); syncRelLabels();
+  document.getElementById('relCount').textContent=DB.rels.length;
+  const list=document.getElementById('relList');
+  if(DB.rels.length===0){ list.innerHTML=`<div class="empty"><h3>No links yet</h3><p>Connect two people above. You need at least two people first.</p></div>`; return; }
+  list.innerHTML=DB.rels.map(r=>{
+    const A=shortName(byId(r.a)),B=shortName(byId(r.b));
+    const verb=r.type==='parent'?'is the parent of':r.type==='partner-married'?'is married to':r.type==='partner-divorced'?'is divorced from':r.type==='partner-separated'?'is separated from':'is the partner of';
+    const yr=r.year?` <span class="verb">(${escapeHtml(r.year)})</span>`:'';
+    return `<div class="rel-item"><span class="who">${escapeHtml(A)}</span><span class="verb">${verb}</span><span class="who">${escapeHtml(B)}</span>${yr}<button class="ghost tiny" style="margin-left:auto" onclick="removeRel('${r.id}')">Remove</button></div>`;
+  }).join('');
+}
+
+/* ============================================================
+   LAYOUT ENGINE  (the v2 core)
+   Approach: build "couple units". A unit is a node-or-couple that
+   shares a horizontal generation row. Children attach to the unit
+   (the specific parent pair), drawn with a bracket/bus connector.
+   ------------------------------------------------------------
+   Constants
+   ============================================================ */
+const NW=158, NH=50;        // node box
+const COUPLE_GAP=30;        // gap between two bonded partners
+const SIB_GAP=34;           // gap between sibling units
+const GEN_GAP=78;           // vertical gap between generations
+const PAD=40;
+const BUS_DROP=26;          // how far the descent bus drops before the horizontal bar
+
+function parentsOf(id){ return DB.rels.filter(r=>r.type==='parent'&&r.b===id).map(r=>r.a); }
+// Children of a UNIT (1 or 2 members). A child belongs here if EITHER member
+// is a parent — this handles children linked to only one spouse, and children
+// from a past union where the person is now bonded to someone else.
+// To avoid drawing a child under two different units, each child is assigned to
+// a single "home" unit elsewhere (childHome map); pass it to filter.
+function childrenOfUnit(members){
+  const set=new Set(members);
+  return DB.people.filter(pe=>{
+    const par=parentsOf(pe.id);
+    return par.some(p=>set.has(p));
+  }).map(pe=>pe.id);
+}
+function partnerLinks(id,includePast){
+  return DB.rels.filter(r=>r.type.startsWith('partner')&&(r.a===id||r.b===id)&&(includePast||isCurrent(r.type)))
+    .map(r=>({other:r.a===id?r.b:r.a,status:r.type.split('-')[1],current:isCurrent(r.type),year:r.year||''}));
+}
+
+// people whose branch the user has manually collapsed (hide descendants/ancestors past them)
+const collapsed=new Set();
+
+/* Determine generation levels via BFS from focus (negative=up).
+   opts: {dir, includePast, maxUp, maxDown, line, immediate}
+   line: 'all' follow both parents; 'surname' follow only the parent whose
+   surname matches the focus person; 'other' follow the other parent. */
+function computeLevels(focus,opts){
+  const {dir,includePast,maxUp,maxDown,line,immediate,showSpouses}=opts;
+  const focusSurname=(byId(focus)||{}).last||'';
+  const level={[focus]:0}; const q=[focus]; const seen=new Set([focus]);
+  const lineExcluded=new Set();   // parents dropped by the one-line filter
+
+  // which parents to follow when ascending.
+  // 'all' follows everyone. 'p1'/'p2' follow only ONE of the focus person's
+  // two parents (their first/second as entered), then the full tree above that
+  // parent. This is explicit and reliable, unlike guessing from surnames.
+  function parentsToFollow(id){
+    const par=parentsOf(id);
+    if(line==='all') return par;
+    if(id===focus && par.length>=2){
+      const keep = line==='p1' ? par[0] : par[1];
+      par.filter(p=>p!==keep).forEach(p=>lineExcluded.add(p));
+      return [keep];
+    }
+    return par;   // above the chosen parent, show their full ancestry
+  }
+
+  while(q.length){
+    const cur=q.shift(), L=level[cur];
+    if(immediate && cur!==focus) continue;           // immediate: don't expand past neighbors
+    if(collapsed.has(cur) && cur!==focus) continue;  // manual collapse stops expansion here
+    if(dir!=='down' && -L<maxUp){
+      parentsToFollow(cur).forEach(p=>{ if(!seen.has(p)){seen.add(p);level[p]=L-1;q.push(p);} });
+    }
+    if(dir!=='up' && L<maxDown){
+      DB.rels.filter(r=>r.type==='parent'&&r.a===cur).map(r=>r.b)
+        .forEach(c=>{ if(!seen.has(c)){seen.add(c);level[c]=L+1;q.push(c);} });
+    }
+  }
+  // partners share the level of their mate (so couples sit together),
+  // except a co-parent deliberately dropped by the one-line filter.
+  // When showSpouses is off (blood-relatives-only descendant view), skip this.
+  let changed=showSpouses;
+  while(changed){ changed=false;
+    DB.rels.filter(r=>r.type.startsWith('partner')).forEach(r=>{
+      if(!includePast&&!isCurrent(r.type))return;
+      if(level[r.a]!==undefined&&level[r.b]===undefined&&!lineExcluded.has(r.b)){level[r.b]=level[r.a];seen.add(r.b);changed=true;}
+      if(level[r.b]!==undefined&&level[r.a]===undefined&&!lineExcluded.has(r.a)){level[r.a]=level[r.b];seen.add(r.a);changed=true;}
+    });
+  }
+  // living-only filter (applied last so it can't strip a needed connector mid-walk)
+  if(opts.livingOnly){
+    Object.keys(level).forEach(id=>{ const p=byId(id); if(p&&p.died&&id!==focus) delete level[id]; });
+  }
+  return level;
+}
+
+function renderGraph(resetView){
+  const focusSel=document.getElementById('gFocus'), prev=focusSel.value;
+  fillSelect(focusSel,'');
+  if([...focusSel.options].some(o=>o.value===prev))focusSel.value=prev;
+  const focus=focusSel.value, dir=document.getElementById('gDir').value, includePast=document.getElementById('gPast').checked;
+  const svg=document.getElementById('svg');
+
+  if(!focus){
+    svg.setAttribute('width',460);svg.setAttribute('height',120);
+    svg.innerHTML=`<text x="20" y="60" font-family="Inter" font-size="14" fill="#5c574c">Add people and relationships, then choose someone to center on.</text>`;
+    return;
+  }
+
+  const upRaw=+document.getElementById('gUp').value, downRaw=+document.getElementById('gDown').value;
+  const immediate=document.getElementById('gImmediate').checked;
+  const opts={
+    dir, includePast,
+    maxUp: immediate?1:(upRaw>=8?Infinity:upRaw),
+    maxDown: immediate?1:(downRaw>=8?Infinity:downRaw),
+    line: document.getElementById('gLine').value,
+    immediate,
+    showSpouses: document.getElementById('gSpouses').checked,
+    livingOnly: document.getElementById('gLivingOnly').checked
+  };
+  const level=computeLevels(focus,opts);
+  const inView=new Set(Object.keys(level));
+  const st=document.getElementById('scopeStatus');
+  if(st){
+    const who=shortName(byId(focus));
+    const lead = dir==='down' ? `Descendants of ${who}: ${inView.size} people` : `Showing ${inView.size} of ${DB.people.length} people`;
+    st.textContent=`${lead}. Click a box to recenter; click the centered person again to collapse/expand its branches.`;
+  }
+
+  /* ----- Build couple-units per generation row -----
+     For each level, group people into units. A unit is either
+     {members:[id]} (single) or {members:[id,id], status, current}.
+     Each person belongs to at most one unit per row; if a person has
+     multiple partners in view, we create multiple adjacent units that
+     share that person (handled by placing the shared person once and
+     chaining). For clarity in v2 we render the person once and bond
+     them to their *current* partner tightly; past partners attach as
+     a separate small unit beside them. */
+  const pos={};                  // id -> {x,y}
+  const rows={};                 // level -> [units]
+  const placed=new Set();
+  const extraLinks=[];           // ex-partners that couldn't sit adjacent -> draw an arc
+
+  // The distinct generation levels are the VALUES of `level` (e.g. -1,0,1),
+  // not its keys (which are person IDs). Collect unique values and sort.
+  const distinctLevels=[...new Set(Object.values(level))].sort((a,b)=>a-b);
+  distinctLevels.forEach(L=>{
+    const peopleAtL=Object.keys(level).filter(id=>level[id]===L);
+    const units=[];
+    peopleAtL.forEach(id=>{
+      if(placed.has(id))return;
+      const links=partnerLinks(id,includePast).filter(l=>level[l.other]===L&&inView.has(l.other));
+      // Choose the partner to sit ADJACENT to. Priority:
+      //   1. a partner this person had in-view children with (descent reads cleanly)
+      //   2. otherwise a current partner
+      //   3. otherwise any past partner
+      // The non-chosen partners become arc links.
+      const hasKidsWith=other=> DB.people.some(pe=>{ const par=parentsOf(pe.id); return inView.has(pe.id)&&par.includes(id)&&par.includes(other); });
+      const withKids=links.find(l=>!placed.has(l.other)&&hasKidsWith(l.other));
+      const current=links.find(l=>l.current&&!placed.has(l.other));
+      const past=links.find(l=>!l.current&&!placed.has(l.other));
+      const chosen = withKids || current || past;
+      if(chosen){
+        units.push({members:[id,chosen.other],status:chosen.status,current:chosen.current,year:chosen.year});
+        placed.add(id);placed.add(chosen.other);
+        links.filter(l=>l.other!==chosen.other).forEach(l=>extraLinks.push({from:id,to:l.other,status:l.status,current:l.current,year:l.year}));
+      } else {
+        units.push({members:[id]}); placed.add(id);
+        links.forEach(l=>extraLinks.push({from:id,to:l.other,status:l.status,current:l.current,year:l.year}));
+      }
+    });
+    rows[L]=units;
+  });
+
+  /* ----- Width of a unit ----- */
+  const unitWidth=u=> u.members.length===2 ? NW*2+COUPLE_GAP : NW;
+
+  /* ----- Tidy-tree positioning -----
+     Naive per-row packing put children nowhere near their parents, so
+     descent lines sprayed across the canvas and looked broken. Instead we
+     build a unit-tree (each unit's children are the units containing its
+     kids) and lay it out with a post-order walk: leaves pack left-to-right,
+     each parent centers over the span of its children, and we track the
+     rightmost x used per level to prevent subtrees from overlapping. */
+  const levelsSorted=Object.keys(rows).map(Number).sort((a,b)=>a-b);
+  const rowY={}; levelsSorted.forEach((L,i)=>rowY[L]=PAD+i*(NH+GEN_GAP));
+
+  // index: person -> their unit, and give each unit an id + level
+  const unitOf={};
+  levelsSorted.forEach(L=> rows[L].forEach((u,i)=>{ u.level=L; u.uid=L+'_'+i; u.members.forEach(m=>unitOf[m]=u); }));
+
+  // Assign each in-view child to exactly ONE "home" unit so it's drawn once.
+  // Scoring, best first:
+  //   +2  unit holds BOTH parents (intact couple)
+  //   +1  the parent in this unit is "in-line" (has their own parent in view,
+  //        i.e. is a blood descendant within the tree, not married-in)
+  //   +0  unit holds one parent who is married-in
+  // This keeps a child from a PAST union (e.g. parent later remarried someone
+  // else) attached to the blood parent's subtree instead of floating off the
+  // married-in ex.
+  const childHome={};   // childId -> unit
+  const hasParentInView=id=> parentsOf(id).some(p=>inView.has(p));
+  Object.keys(level).forEach(cid=>{
+    const par=parentsOf(cid).filter(p=>inView.has(p));
+    if(!par.length) return;
+    let best=null, bestScore=-1;
+    const cand=new Set(par.map(p=>unitOf[p]).filter(Boolean));
+    cand.forEach(u=>{
+      if(u.level!==level[cid]-1) return;
+      const here=u.members.filter(m=>par.includes(m));
+      let score=here.length===2 ? 2 : (here.some(m=>hasParentInView(m)) ? 1 : 0);
+      if(score>bestScore){ bestScore=score; best=u; }
+    });
+    if(best) childHome[cid]=best;
+  });
+
+  // children-units of a unit = distinct units of children whose HOME is this unit
+  function childUnitsOf(u){
+    const seenU=new Set(), out=[];
+    Object.keys(childHome).forEach(cid=>{
+      if(childHome[cid]!==u) return;
+      const cu=unitOf[cid]; if(cu&&!seenU.has(cu.uid)){seenU.add(cu.uid);out.push(cu);}
+    });
+    out.sort((a,b)=>{
+      const ay=+( (byId(a.members[0])||{}).born )||9999, by=+( (byId(b.members[0])||{}).born )||9999;
+      return ay-by;
+    });
+    return out;
+  }
+  // children (people) whose home is this unit, for descent-line drawing
+  function homeKids(u){ return Object.keys(childHome).filter(cid=>childHome[cid]===u); }
+
+  // A single-person unit whose only tie to the tree is an ex-partner link
+  // should NOT be a root (that would float it off as its own tree). We place
+  // these beside their former partner afterward.
+  const exOnlyUnit=u=>{
+    if(u.members.length!==1) return false;
+    const m=u.members[0];
+    const isChildSomewhere=childHome[m]!==undefined; // they descend from someone in view
+    const hasExLink=extraLinks.some(l=>l.from===m||l.to===m);
+    const hasKidsHere=homeKidsExist(u);
+    return hasExLink && !isChildSomewhere && !hasKidsHere;
+  };
+  function homeKidsExist(u){ return Object.keys(childHome).some(cid=>childHome[cid]===u); }
+
+  // roots = units with no parent IN VIEW (topmost ancestors), minus ex-only units
+  const childUnitIds=new Set();
+  levelsSorted.forEach(L=> rows[L].forEach(u=> childUnitsOf(u).forEach(cu=>childUnitIds.add(cu.uid)) ));
+  const roots=[];
+  levelsSorted.forEach(L=> rows[L].forEach(u=>{ if(!childUnitIds.has(u.uid) && !exOnlyUnit(u)) roots.push(u); }));
+
+  /* Recursive subtree layout (Reingold–Tilford style, simplified).
+     Each unit owns a horizontal "slot." Leaves take their own width.
+     A parent's subtree width is the sum of its children's subtree widths
+     (plus gaps); the parent is centered over that span. We lay subtrees
+     out left-to-right with a running cursor per call, so sibling subtrees
+     never overlap and every parent sits directly above its children. */
+  const placedUnits=new Set();
+  // layoutSubtree returns the [left,right] x-extent it occupied
+  function layoutSubtree(u, leftStart){
+    if(placedUnits.has(u.uid)){
+      // shared node (rare in graphs): leave where it is
+      return [u.x, u.x+unitWidth(u)];
+    }
+    placedUnits.add(u.uid);
+    u.y=rowY[u.level];
+    const kids=childUnitsOf(u).filter(cu=>!placedUnits.has(cu.uid));
+    const w=unitWidth(u);
+    if(kids.length===0){
+      u.x=leftStart;
+      return [u.x, u.x+w];
+    }
+    // lay out children left to right starting at leftStart
+    let cursor=leftStart, childLeft=Infinity, childRight=-Infinity;
+    kids.forEach(k=>{
+      const [l,r]=layoutSubtree(k, cursor);
+      childLeft=Math.min(childLeft,l); childRight=Math.max(childRight,r);
+      cursor=r+SIB_GAP;
+    });
+    // center parent over the children span
+    const span=(childLeft+childRight)/2;
+    u.x=span-w/2;
+    // the subtree's extent is the wider of (parent box) and (children span)
+    const left=Math.min(u.x, childLeft);
+    const right=Math.max(u.x+w, childRight);
+    // if parent box pokes left of childLeft, nudge whole child block right
+    if(u.x<childLeft && u.x<leftStart){
+      // keep parent at leftStart instead and recenter children under it
+      const dx=leftStart-u.x; u.x+=dx;
+    }
+    return [Math.min(left,leftStart), right];
+  }
+  // place each root tree, stacking them left to right
+  let rootCursor=PAD;
+  roots.forEach(r=>{ const [,right]=layoutSubtree(r, rootCursor); rootCursor=right+SIB_GAP*2; });
+  // Place any unreached units (isolated, or a detached ex-partner who couldn't
+  // bond adjacently). For a detached ex, sit them right beside the partner they
+  // were with, shoving that row's later units right to make room — so the
+  // ex-partner arc stays short instead of spanning the whole canvas.
+  const levelRight={}; levelsSorted.forEach(L=>levelRight[L]=PAD);
+  levelsSorted.forEach(L=> rows[L].forEach(u=>{ if(placedUnits.has(u.uid)) levelRight[L]=Math.max(levelRight[L],u.x+unitWidth(u)+SIB_GAP); }));
+
+  // who is each unplaced unit's "anchor" (an already-placed ex/partner)?
+  function exAnchorX(u){
+    // look through extraLinks for a link touching this unit's member(s)
+    for(const m of u.members){
+      const lk=extraLinks.find(l=>(l.from===m&&pos2(l.to))||(l.to===m&&pos2(l.from)));
+      if(lk){ const otherId=lk.from===m?lk.to:lk.from; const ou=unitOf[otherId]; if(ou&&placedUnits.has(ou.uid)) return ou.x+unitWidth(ou); }
+    }
+    return null;
+  }
+  // helper: is this person already positioned (their unit placed)?
+  function pos2(id){ const u=unitOf[id]; return u&&placedUnits.has(u.uid); }
+
+  levelsSorted.forEach(L=> rows[L].forEach(u=>{
+    if(placedUnits.has(u.uid)) return;
+    const w=unitWidth(u);
+    const anchorRight=exAnchorX(u);
+    if(anchorRight!=null){
+      // desired x: just right of the anchor partner
+      let desired=anchorRight+SIB_GAP;
+      // shove any placed units on this level that sit at/after desired to the right
+      const shift=w+SIB_GAP;
+      rows[L].forEach(other=>{ if(other!==u && placedUnits.has(other.uid) && other.x>=desired){ shiftUnitTree(other,shift); } });
+      u.x=desired; u.y=rowY[L]; placedUnits.add(u.uid);
+      levelRight[L]=Math.max(levelRight[L], u.x+w+SIB_GAP);
+    } else {
+      u.x=levelRight[L]; u.y=rowY[L]; levelRight[L]=u.x+w+SIB_GAP; placedUnits.add(u.uid);
+    }
+  }));
+
+  // shift a placed unit and its descendant subtree right by dx (keeps kids aligned)
+  function shiftUnitTree(u,dx){
+    u.x+=dx;
+    childUnitsOf(u).filter(cu=>placedUnits.has(cu.uid)).forEach(cu=>shiftUnitTree(cu,dx));
+  }
+
+  // commit member positions and compute extent
+  let maxRight=0, minLeft=Infinity;
+  levelsSorted.forEach(L=> rows[L].forEach(u=>{
+    u.members.forEach((m,idx)=>{ pos[m]={x:u.x+idx*(NW+COUPLE_GAP),y:u.y}; });
+    maxRight=Math.max(maxRight,u.x+unitWidth(u));
+    minLeft=Math.min(minLeft,u.x);
+  }));
+  // normalize so leftmost is at PAD
+  const norm=PAD-minLeft;
+  if(norm!==0){ Object.keys(pos).forEach(id=>pos[id].x+=norm); maxRight+=norm; }
+
+  /* ----- Draw ----- */
+  const unitCenterX=(p1,p2)=> p2!==undefined ? (pos[p1].x+NW/2 + pos[p2].x+NW/2)/2 : pos[p1].x+NW/2;
+
+  let bonds='', lineage='', nodes='';
+
+  // partner bonds + descent buses, iterate the units we built
+  levelsSorted.forEach(L=>{
+    rows[L].forEach(u=>{
+      // bond line for couples
+      if(u.members.length===2){
+        const [a,b]=u.members;
+        const x1=Math.min(pos[a].x,pos[b].x)+NW, x2=Math.max(pos[a].x,pos[b].x), y=pos[a].y+NH/2;
+        bonds+=`<path class="bond ${u.current?'current':'past'}" d="M${x1} ${y} L ${x2} ${y}"/>`;
+        const lbl=[u.current?'':u.status, u.year?(u.current?'m. '+u.year:u.year):''].filter(Boolean).join(' · ');
+        if(lbl) bonds+=`<text class="bondlabel" x="${(x1+x2)/2}" y="${y-5}">${escapeHtml(lbl)}</text>`;
+      }
+      // descent: all children whose HOME unit is this one (handles single-linked
+      // parents and kids from past unions, not just both-parent couples)
+      const [p1,p2]=u.members;
+      const kids=homeKids(u).filter(c=>pos[c]);
+      if(kids.length){
+        // Group children by their ACTUAL parent pair. A child from a past union
+        // descends from (blood parent + ex), not (blood parent + current spouse),
+        // so each group gets its own bus anchored at that pair's true midpoint.
+        const groups={};
+        kids.forEach(c=>{
+          const par=parentsOf(c).filter(p=>pos[p]);
+          // anchor x = midpoint of this child's positioned parents
+          const xs=par.map(p=>pos[p].x+NW/2);
+          const anchorX = xs.length? (Math.min(...xs)+Math.max(...xs))/2 : pos[p1].x+NW/2;
+          const key=anchorX.toFixed(1);
+          (groups[key]||=[]).push(c);
+        });
+        const startY=pos[p1].y+NH;
+        const barY=startY+BUS_DROP;
+        Object.keys(groups).forEach(key=>{
+          const cx=+key, grp=groups[key];
+          const cpts=grp.map(c=>pos[c].x+NW/2);
+          const minX=Math.min(...cpts), maxX=Math.max(...cpts);
+          lineage+=`<path class="lineage" d="M${cx} ${startY} L ${cx} ${barY}"/>`;
+          lineage+=`<path class="lineage" d="M${Math.min(minX,cx)} ${barY} L ${Math.max(maxX,cx)} ${barY}"/>`;
+          grp.forEach(c=>{ const ccx=pos[c].x+NW/2; lineage+=`<path class="lineage" d="M${ccx} ${barY} L ${ccx} ${pos[c].y}"/>`; });
+        });
+      }
+    });
+  });
+
+  // Connector arcs for ex-partners that couldn't sit adjacent.
+  // A dipped curve below the row links the two boxes, styled as a past union.
+  const arcSeen=new Set();
+  extraLinks.forEach(lk=>{
+    if(!pos[lk.from]||!pos[lk.to])return;
+    const key=[lk.from,lk.to].sort().join('|'); if(arcSeen.has(key))return; arcSeen.add(key);
+    const a=pos[lk.from], b=pos[lk.to];
+    const ax=a.x+NW/2, bx=b.x+NW/2, y=a.y+NH;            // start at bottom edge
+    const dip=Math.min(BUS_DROP-6, 18);
+    const my=y+dip, midx=(ax+bx)/2;
+    const cls=lk.current?'current':'past';
+    bonds+=`<path class="bond ${cls}" fill="none" d="M${ax} ${y} C ${ax} ${my}, ${bx} ${my}, ${bx} ${y}"/>`;
+    const lbl=[lk.current?'':lk.status, lk.year||''].filter(Boolean).join(' · ');
+    if(lbl) bonds+=`<text class="bondlabel" x="${midx}" y="${my+11}">${escapeHtml(lbl)}</text>`;
+  });
+  Object.keys(pos).forEach(id=>{
+    const p=byId(id),{x,y}=pos[id]; const isF=id===focus;
+    const links=partnerLinks(id,true).filter(l=>inView.has(l.other));
+    const dim = links.length>0 && links.every(l=>!l.current) && id!==focus && parentsOf(id).every(pp=>!inView.has(pp));
+    const ar=18, acx=14+ar, acy=NH/2;  // avatar circle center
+    let avatar;
+    if(p.photo){
+      const cid='clip_'+id;
+      avatar=`<clipPath id="${cid}"><circle cx="${acx}" cy="${acy}" r="${ar}"/></clipPath>`+
+        `<image href="${p.photo}" x="${acx-ar}" y="${acy-ar}" width="${ar*2}" height="${ar*2}" clip-path="url(#${cid})" preserveAspectRatio="xMidYMid slice"/>`+
+        `<circle cx="${acx}" cy="${acy}" r="${ar}" fill="none" stroke="var(--line-strong)" stroke-width="1"/>`;
+    } else {
+      avatar=`<circle cx="${acx}" cy="${acy}" r="${ar}" fill="var(--leaf-soft)"/>`+
+        `<text x="${acx}" y="${acy+4}" text-anchor="middle" font-family="Fraunces,serif" font-size="13" fill="var(--leaf)" font-weight="600">${escapeHtml(initials(p))}</text>`;
+    }
+    const tx=acx+ar+8;  // text starts right of avatar
+    nodes+=`<g class="node${isF?' focus':''}${dim?' dim':''}" transform="translate(${x},${y})" style="cursor:pointer" onclick="recenter('${id}')" ondblclick="openDetail('${id}')">
+      <rect width="${NW}" height="${NH}" rx="8"/>
+      ${avatar}
+      <text x="${tx}" y="21">${escapeHtml(trim(shortName(p),16))}</text>
+      <text x="${tx}" y="38" class="dt">${escapeHtml(lifespan(p)||'')}</text>
+    </g>`;
+  });
+
+  const W=Math.max(maxRight+PAD,460), H=PAD+levelsSorted.length*(NH+GEN_GAP)+PAD;
+  svg.setAttribute('width',W); svg.setAttribute('height',H);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=bonds+lineage+nodes;
+  GRAPH_SIZE={W,H};
+  // Defer fit to the next frame: when switching tabs the panel may not be
+  // laid out yet, so clientWidth/Height read 0. requestAnimationFrame waits
+  // until the browser has measured the now-visible panel.
+  if(resetView) requestAnimationFrame(fitGraph);
+}
+function recenter(id){
+  const cur=document.getElementById('gFocus').value;
+  if(id===cur){
+    // re-clicking the centered person toggles collapse of its branches
+    if(collapsed.has(id)) collapsed.delete(id); else collapsed.add(id);
+    toast(collapsed.has(id)?'Branch collapsed here.':'Branch expanded.');
+    renderGraph(true); return;
+  }
+  collapsed.delete(id);                 // expand a node when you navigate to it
+  document.getElementById('gFocus').value=id; renderGraph(true);
+}
+function onModeChange(){
+  const dir=document.getElementById('gDir').value;
+  // The parent-line filter only makes sense when ancestors are shown.
+  const lineSel=document.getElementById('gLine');
+  lineSel.disabled = (dir==='down');
+  lineSel.style.opacity = (dir==='down')?.45:1;
+  // The married-in-spouses toggle is most meaningful in descendant view; keep it usable everywhere.
+  renderGraph(true);
+}
+function toggleScope(){
+  const p=document.getElementById('scopePanel'); p.classList.toggle('open');
+  document.getElementById('scopeBtn').textContent=p.classList.contains('open')?'Scope ▴':'Scope ▾';
+  if(p.classList.contains('open')) requestAnimationFrame(applyView);
+}
+function resetScope(){
+  document.getElementById('gUp').value=8; document.getElementById('upVal').textContent='all';
+  document.getElementById('gDown').value=8; document.getElementById('downVal').textContent='all';
+  document.getElementById('gLine').value='all';
+  document.getElementById('gSpouses').checked=true;
+  document.getElementById('gPast').checked=true;
+  document.getElementById('gImmediate').checked=false;
+  document.getElementById('gLivingOnly').checked=false;
+  collapsed.clear();
+  renderGraph(true); toast('Scope reset.');
+}
+
+/* ---------- zoom & pan ---------- */
+let GRAPH_SIZE={W:100,H:100};
+let view={scale:1,tx:0,ty:0};
+function applyView(){
+  const vp=document.getElementById('viewport');
+  vp.style.transform=`translate(${view.tx}px,${view.ty}px) scale(${view.scale})`;
+  document.getElementById('zoomLvl').textContent=Math.round(view.scale*100)+'%';
+}
+function zoomBy(dir){ view.scale=Math.min(2.5,Math.max(.25,view.scale*(dir>0?1.2:1/1.2))); applyView(); }
+function fitGraph(){
+  const wrap=document.getElementById('graphWrap');
+  const cw=wrap.clientWidth, ch=wrap.clientHeight;
+  // If the panel isn't measured yet (0 width), retry shortly instead of
+  // collapsing the whole tree to scale 0 (which made it invisible).
+  if(cw<10||ch<10){ setTimeout(fitGraph,60); return; }
+  const s=Math.min((cw-20)/GRAPH_SIZE.W, (ch-20)/GRAPH_SIZE.H, 1);
+  view.scale=Math.max(.25, isFinite(s)&&s>0 ? s : 1);
+  view.tx=Math.max(10,(cw - GRAPH_SIZE.W*view.scale)/2);
+  view.ty=20;
+  applyView();
+}
+(function setupPan(){
+  const wrap=document.getElementById('graphWrap');
+  let dragging=false,sx,sy,ox,oy;
+  wrap.addEventListener('mousedown',e=>{ if(e.target.closest('.node'))return; dragging=true;wrap.classList.add('dragging');sx=e.clientX;sy=e.clientY;ox=view.tx;oy=view.ty; });
+  window.addEventListener('mousemove',e=>{ if(!dragging)return; view.tx=ox+(e.clientX-sx); view.ty=oy+(e.clientY-sy); applyView(); });
+  window.addEventListener('mouseup',()=>{ dragging=false;wrap.classList.remove('dragging'); });
+  wrap.addEventListener('wheel',e=>{ e.preventDefault(); view.scale=Math.min(2.5,Math.max(.25,view.scale*(e.deltaY<0?1.08:1/1.08))); applyView(); },{passive:false});
+  // touch
+  let tsx,tsy,tox,toy,td=false;
+  wrap.addEventListener('touchstart',e=>{ if(e.target.closest('.node')||e.touches.length>1)return; td=true;tsx=e.touches[0].clientX;tsy=e.touches[0].clientY;tox=view.tx;toy=view.ty; });
+  wrap.addEventListener('touchmove',e=>{ if(!td)return; view.tx=tox+(e.touches[0].clientX-tsx);view.ty=toy+(e.touches[0].clientY-tsy);applyView(); },{passive:true});
+  wrap.addEventListener('touchend',()=>{td=false;});
+})();
+
+/* ---------- util ---------- */
+function trim(s,n){ return s.length>n?s.slice(0,n-1)+'…':s; }
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+let toastT;
+function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2600); }
+function renderAll(){ renderPeople(); if(document.getElementById('p-rels').classList.contains('active'))renderRels(); if(document.getElementById('p-graph').classList.contains('active'))renderGraph(true); }
+
+/* ---------- seed demo: includes a remarriage with kids from both unions ---------- */
+(function seed(){
+  const mk=(first,last,born,died,bplace)=>{const id=uid();DB.people.push({id,first,last,maiden:'',born,died:died||'',bplace:bplace||'',dplace:''});return id;};
+  const g1=mk('Margaret','Hale','1938','2019','Leeds');
+  const g2=mk('Arthur','Hale','1935','2008','York');
+  const susan=mk('Susan','Carter','1962','','Leeds');
+  const david=mk('David','Carter','1960','','Manchester');     // current spouse
+  const tom=mk('Tom','Reed','1958','','Bristol');              // Susan's ex
+  const eli=mk('Eli','Carter','1990','','New York');           // David + Susan
+  const nora=mk('Nora','Carter','1993','','New York');         // David + Susan
+  const jake=mk('Jake','Reed','1985','','Bristol');            // Tom + Susan (past union)
+  DB.rels.push(
+    {id:uid(),type:'partner-married',a:g1,b:g2,year:'1959'},
+    {id:uid(),type:'parent',a:g1,b:susan},{id:uid(),type:'parent',a:g2,b:susan},
+    {id:uid(),type:'partner-married',a:susan,b:david,year:'1988'},
+    {id:uid(),type:'partner-divorced',a:susan,b:tom,year:'1984'},
+    {id:uid(),type:'parent',a:susan,b:eli},{id:uid(),type:'parent',a:david,b:eli},
+    {id:uid(),type:'parent',a:susan,b:nora},{id:uid(),type:'parent',a:david,b:nora},
+    {id:uid(),type:'parent',a:susan,b:jake},{id:uid(),type:'parent',a:tom,b:jake}
+  );
+})();
+renderAll();
+onModeChange();
+document.getElementById('detailScrim').addEventListener('click',e=>{ if(e.target.id==='detailScrim') closeDetail(); });
+document.getElementById('scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') closeModal(); });
+window.addEventListener('resize',()=>{ if(document.getElementById('p-graph').classList.contains('active'))applyView(); });
+</script>

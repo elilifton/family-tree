@@ -1,0 +1,14 @@
+# OS cruft
+.DS_Store
+Thumbs.db
+
+# Editor folders
+.vscode/
+.idea/
+
+# Local scratch / exports you don't want versioned
+exports/
+*.local.json
+
+# Node (for the future multi-user build)
+node_modules/

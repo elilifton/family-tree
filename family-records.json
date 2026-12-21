@@ -1,0 +1,605 @@
+{
+  "version": 1,
+  "people": [
+    {
+      "id": "o54a41w",
+      "first": "Dan",
+      "last": "Lifton",
+      "maiden": "",
+      "born": "1975",
+      "died": "",
+      "bplace": "Moscow",
+      "dplace": "New York"
+    },
+    {
+      "id": "5wguzhy",
+      "first": "Eli",
+      "last": "Lifton",
+      "maiden": "",
+      "born": "2007",
+      "died": "",
+      "bplace": "New York",
+      "dplace": "New York"
+    },
+    {
+      "id": "05jtkkp",
+      "first": "Valentina",
+      "last": "Lifton",
+      "maiden": "Mikhailovich",
+      "born": "1949",
+      "died": "",
+      "bplace": "Moscow",
+      "dplace": "New Jersey"
+    },
+    {
+      "id": "x2nmf71",
+      "first": "Mayumi",
+      "last": "Yamada-Lifton",
+      "maiden": "",
+      "born": "1972",
+      "died": "",
+      "bplace": "New York",
+      "dplace": "New York"
+    },
+    {
+      "id": "1gmeglu",
+      "first": "Evelyn",
+      "last": "Lifton",
+      "maiden": "",
+      "born": "2009",
+      "died": "",
+      "bplace": "New York",
+      "dplace": "New York"
+    },
+    {
+      "id": "5pfvo4f",
+      "first": "Michael",
+      "last": "Lifton",
+      "maiden": "",
+      "born": "1944",
+      "died": "",
+      "bplace": "Moscow",
+      "dplace": "New York"
+    },
+    {
+      "first": "Gregory Moses",
+      "last": "Lifshitz",
+      "maiden": "",
+      "born": "1892",
+      "died": "1977",
+      "bplace": "Mariupol",
+      "dplace": "Moscow",
+      "id": "a9z8pvv"
+    },
+    {
+      "first": "Rachel",
+      "last": "Lifshitz",
+      "maiden": "Lidskaya",
+      "born": "1904",
+      "died": "1979",
+      "bplace": "Mariupol",
+      "dplace": "Moscow",
+      "id": "cb0092f"
+    },
+    {
+      "first": "Anatoly",
+      "last": "Lifshitz",
+      "maiden": "",
+      "born": "1931",
+      "died": "2020",
+      "bplace": "Moscow",
+      "dplace": "New York",
+      "id": "072y0zh"
+    },
+    {
+      "first": "Novella",
+      "last": "Mititskaya",
+      "maiden": "",
+      "born": "1937",
+      "died": "",
+      "bplace": "Ukraine",
+      "dplace": "New York",
+      "id": "gajmhzn"
+    },
+    {
+      "first": "Sergey",
+      "last": "Lifton",
+      "maiden": "",
+      "born": "1969",
+      "died": "",
+      "bplace": "Moscow",
+      "dplace": "New Jersey",
+      "id": "2wgzps3"
+    },
+    {
+      "first": "Tatiana",
+      "last": "Kustova",
+      "maiden": "",
+      "born": "1939",
+      "died": "",
+      "bplace": "Moscow",
+      "dplace": "New York",
+      "id": "8plj0f0"
+    },
+    {
+      "first": "Julia",
+      "last": "Kopchenova",
+      "maiden": "",
+      "born": "1969",
+      "died": "",
+      "bplace": "Moscow",
+      "dplace": "New Jersey",
+      "id": "4u3lgw2"
+    },
+    {
+      "first": "Anna",
+      "last": "Lifton",
+      "maiden": "",
+      "born": "1993",
+      "died": "",
+      "bplace": "Moscow",
+      "dplace": "New Jersey",
+      "id": "xknyi5k"
+    },
+    {
+      "first": "Andrew",
+      "last": "Lifton",
+      "maiden": "",
+      "born": "2002",
+      "died": "",
+      "bplace": "New York",
+      "dplace": "New Jersey",
+      "id": "vlz53cb"
+    },
+    {
+      "first": "Steve",
+      "last": "Yamada",
+      "maiden": "",
+      "born": "1943",
+      "died": "",
+      "bplace": "Thailand",
+      "dplace": "New York",
+      "id": "2r6nbm9"
+    },
+    {
+      "first": "Noriko",
+      "last": "Yamada",
+      "maiden": "",
+      "born": "",
+      "died": "",
+      "bplace": "",
+      "dplace": "New York",
+      "id": "i4x2mqz"
+    },
+    {
+      "first": "Kaori",
+      "last": "Yamada",
+      "maiden": "",
+      "born": "",
+      "died": "",
+      "bplace": "New York",
+      "dplace": "Minneapolis",
+      "id": "4m38jx6"
+    },
+    {
+      "first": "Andy",
+      "last": "Karch",
+      "maiden": "",
+      "born": "",
+      "died": "",
+      "bplace": "Baltimore",
+      "dplace": "Minneapolis",
+      "id": "ckd0vgt"
+    },
+    {
+      "first": "Dahlia",
+      "last": "Karch",
+      "maiden": "",
+      "born": "2007",
+      "died": "",
+      "bplace": "Austin",
+      "dplace": "Minneapolis",
+      "id": "5o0wpg9"
+    },
+    {
+      "first": "Jonah",
+      "last": "Karch",
+      "maiden": "",
+      "born": "2010",
+      "died": "",
+      "bplace": "Austin",
+      "dplace": "Minneapolis",
+      "id": "r57vku3"
+    },
+    {
+      "first": "Annabelle",
+      "last": "Karch",
+      "maiden": "",
+      "born": "2016",
+      "died": "",
+      "bplace": "Minneapolis",
+      "dplace": "Minneapolis",
+      "id": "yqv5cxn"
+    },
+    {
+      "first": "Alexander",
+      "last": "Lifshitz",
+      "maiden": "",
+      "born": "1935",
+      "died": "",
+      "bplace": "Moscow",
+      "dplace": "New York",
+      "id": "hjrbkgg"
+    },
+    {
+      "first": "Galina",
+      "last": "Muratova",
+      "maiden": "",
+      "born": "1937",
+      "died": "2024",
+      "bplace": "Moscow",
+      "dplace": "New York",
+      "id": "jh8ifl8"
+    },
+    {
+      "first": "Victor",
+      "last": "Lifton",
+      "maiden": "",
+      "born": "1969",
+      "died": "",
+      "bplace": "Moscow",
+      "dplace": "New Jersey",
+      "id": "ljqi6y7"
+    },
+    {
+      "first": "Anna",
+      "last": "Vysotskaya",
+      "maiden": "",
+      "born": "1969",
+      "died": "",
+      "bplace": "Usuriysk",
+      "dplace": "New Jersey",
+      "id": "l2vv5vc"
+    },
+    {
+      "first": "Gregory",
+      "last": "Lifton",
+      "maiden": "",
+      "born": "1991",
+      "died": "",
+      "bplace": "Moscow",
+      "dplace": "New Jersey",
+      "id": "djqvqyy"
+    },
+    {
+      "first": "Katherine",
+      "last": "Lifton",
+      "maiden": "",
+      "born": "1999",
+      "died": "",
+      "bplace": "New York",
+      "dplace": "New York",
+      "id": "fw04bks"
+    },
+    {
+      "first": "Grace",
+      "last": "",
+      "maiden": "",
+      "born": "1992",
+      "died": "",
+      "bplace": "New York",
+      "dplace": "New Jersey",
+      "id": "1s0i1k5"
+    },
+    {
+      "first": "Evan Joon",
+      "last": "Lifton",
+      "maiden": "",
+      "born": "2021",
+      "died": "",
+      "bplace": "California",
+      "dplace": "New Jersey",
+      "id": "izq5mst"
+    },
+    {
+      "first": "Elizabeth",
+      "last": "Lifton",
+      "maiden": "",
+      "born": "2026",
+      "died": "",
+      "bplace": "New Jersey",
+      "dplace": "New Jersey",
+      "id": "nnla2u0"
+    }
+  ],
+  "rels": [
+    {
+      "id": "514bx6e",
+      "type": "parent",
+      "a": "o54a41w",
+      "b": "5wguzhy"
+    },
+    {
+      "id": "d8heo8p",
+      "type": "parent",
+      "a": "x2nmf71",
+      "b": "5wguzhy"
+    },
+    {
+      "id": "42iltmh",
+      "type": "parent",
+      "a": "o54a41w",
+      "b": "1gmeglu"
+    },
+    {
+      "id": "k3il3ej",
+      "type": "parent",
+      "a": "x2nmf71",
+      "b": "1gmeglu"
+    },
+    {
+      "id": "9ujv7bp",
+      "type": "parent",
+      "a": "5pfvo4f",
+      "b": "o54a41w"
+    },
+    {
+      "id": "53kfxdj",
+      "type": "parent",
+      "a": "05jtkkp",
+      "b": "o54a41w"
+    },
+    {
+      "id": "o5oeq78",
+      "type": "parent",
+      "a": "a9z8pvv",
+      "b": "5pfvo4f"
+    },
+    {
+      "id": "310sv8f",
+      "type": "parent",
+      "a": "cb0092f",
+      "b": "5pfvo4f"
+    },
+    {
+      "id": "sd0myi9",
+      "type": "parent",
+      "a": "2wgzps3",
+      "b": "xknyi5k"
+    },
+    {
+      "id": "r140ogh",
+      "type": "parent",
+      "a": "4u3lgw2",
+      "b": "xknyi5k"
+    },
+    {
+      "id": "te34f3x",
+      "type": "parent",
+      "a": "2wgzps3",
+      "b": "vlz53cb"
+    },
+    {
+      "id": "bzz1amw",
+      "type": "parent",
+      "a": "4u3lgw2",
+      "b": "vlz53cb"
+    },
+    {
+      "id": "y5sz5yx",
+      "type": "parent",
+      "a": "8plj0f0",
+      "b": "2wgzps3"
+    },
+    {
+      "id": "pt7s21q",
+      "type": "parent",
+      "a": "072y0zh",
+      "b": "2wgzps3"
+    },
+    {
+      "id": "n5u9nvm",
+      "type": "parent",
+      "a": "a9z8pvv",
+      "b": "072y0zh"
+    },
+    {
+      "id": "w2pbizz",
+      "type": "parent",
+      "a": "cb0092f",
+      "b": "072y0zh"
+    },
+    {
+      "id": "ty4a8cn",
+      "type": "partner-married",
+      "a": "o54a41w",
+      "b": "x2nmf71"
+    },
+    {
+      "id": "mxfdbz4",
+      "type": "partner-married",
+      "a": "5pfvo4f",
+      "b": "05jtkkp"
+    },
+    {
+      "id": "09cs5vm",
+      "type": "partner-married",
+      "a": "a9z8pvv",
+      "b": "cb0092f"
+    },
+    {
+      "id": "9d6azw6",
+      "type": "partner-married",
+      "a": "4u3lgw2",
+      "b": "2wgzps3"
+    },
+    {
+      "id": "ofqtmcq",
+      "type": "partner-married",
+      "a": "072y0zh",
+      "b": "gajmhzn"
+    },
+    {
+      "id": "pyzf5d9",
+      "type": "partner-divorced",
+      "a": "072y0zh",
+      "b": "8plj0f0"
+    },
+    {
+      "id": "xn0em06",
+      "type": "partner-married",
+      "a": "2r6nbm9",
+      "b": "i4x2mqz"
+    },
+    {
+      "id": "zzc94a1",
+      "type": "partner-married",
+      "a": "ckd0vgt",
+      "b": "4m38jx6"
+    },
+    {
+      "id": "yp3x3er",
+      "type": "parent",
+      "a": "ckd0vgt",
+      "b": "5o0wpg9"
+    },
+    {
+      "id": "sh4y7w4",
+      "type": "parent",
+      "a": "ckd0vgt",
+      "b": "r57vku3"
+    },
+    {
+      "id": "qpz3gb2",
+      "type": "parent",
+      "a": "ckd0vgt",
+      "b": "yqv5cxn"
+    },
+    {
+      "id": "dpjlkgt",
+      "type": "parent",
+      "a": "4m38jx6",
+      "b": "5o0wpg9"
+    },
+    {
+      "id": "hhxonm0",
+      "type": "parent",
+      "a": "4m38jx6",
+      "b": "yqv5cxn"
+    },
+    {
+      "id": "em76f8u",
+      "type": "parent",
+      "a": "4m38jx6",
+      "b": "r57vku3"
+    },
+    {
+      "id": "d28aoca",
+      "type": "parent",
+      "a": "2r6nbm9",
+      "b": "x2nmf71"
+    },
+    {
+      "id": "pn43gdc",
+      "type": "parent",
+      "a": "i4x2mqz",
+      "b": "x2nmf71"
+    },
+    {
+      "id": "r59sasi",
+      "type": "parent",
+      "a": "2r6nbm9",
+      "b": "4m38jx6"
+    },
+    {
+      "id": "lp5dune",
+      "type": "parent",
+      "a": "i4x2mqz",
+      "b": "4m38jx6"
+    },
+    {
+      "id": "2yti75z",
+      "type": "parent",
+      "a": "a9z8pvv",
+      "b": "hjrbkgg"
+    },
+    {
+      "id": "uqkwh5z",
+      "type": "parent",
+      "a": "cb0092f",
+      "b": "hjrbkgg"
+    },
+    {
+      "id": "sl6x7i8",
+      "type": "partner-married",
+      "a": "hjrbkgg",
+      "b": "jh8ifl8"
+    },
+    {
+      "id": "li5k72x",
+      "type": "parent",
+      "a": "hjrbkgg",
+      "b": "ljqi6y7"
+    },
+    {
+      "id": "2vvrfwc",
+      "type": "partner-married",
+      "a": "ljqi6y7",
+      "b": "l2vv5vc"
+    },
+    {
+      "id": "350ez7o",
+      "type": "parent",
+      "a": "ljqi6y7",
+      "b": "djqvqyy"
+    },
+    {
+      "id": "2b1hjom",
+      "type": "parent",
+      "a": "l2vv5vc",
+      "b": "djqvqyy"
+    },
+    {
+      "id": "ecn49sq",
+      "type": "parent",
+      "a": "ljqi6y7",
+      "b": "fw04bks"
+    },
+    {
+      "id": "9uvmfvs",
+      "type": "parent",
+      "a": "l2vv5vc",
+      "b": "fw04bks"
+    },
+    {
+      "id": "pk0fbrh",
+      "type": "partner-married",
+      "a": "djqvqyy",
+      "b": "1s0i1k5"
+    },
+    {
+      "id": "z5qz03a",
+      "type": "parent",
+      "a": "djqvqyy",
+      "b": "izq5mst"
+    },
+    {
+      "id": "oa6xv25",
+      "type": "parent",
+      "a": "1s0i1k5",
+      "b": "izq5mst"
+    },
+    {
+      "id": "yki71eg",
+      "type": "parent",
+      "a": "djqvqyy",
+      "b": "nnla2u0"
+    },
+    {
+      "id": "5ge8rqs",
+      "type": "parent",
+      "a": "1s0i1k5",
+      "b": "nnla2u0"
+    }
+  ]
+}
