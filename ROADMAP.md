@@ -126,4 +126,108 @@ Quick-win polish items can be slotted in anytime between the big pieces.
 
 ---
 
+## Idea backlog (brainstorm)
+
+A wide net of possible features, grouped by theme. Each is tagged **[FE]**
+frontend-only (buildable on the current app) or **[BE]** needs a backend
+(comes with or after multi-user). ⭐ marks standouts worth prioritizing.
+This is a menu, not a commitment — pull from it as energy and interest allow.
+
+### Exploring & visualizing the tree
+- ⭐ **Timeline view** [FE] — a horizontal time axis with everyone's lifespans as
+  bars; see who was alive at once, overlapping generations, history alongside.
+- ⭐ **Fan chart / radial view** [FE] — classic sunburst of ancestors radiating
+  outward; beautiful for printing.
+- **"This day in family history"** [FE] — births, deaths, marriages on today's date.
+- **Family heatmap over time** [FE] — living members per decade.
+- **Migration animation** [FE] — play the family moving across the map over time
+  (combines the map + dates).
+- **Relationship spotlight** [FE] — pick two people, animate the exact path
+  between them lighting up in the tree.
+- **Descendant counter** [FE] — "X has N living descendants across M generations."
+
+### Memory, stories & media
+- ⭐ **Audio/video memories** [FE solo / BE shared] — attach a recorded story to a
+  person (a grandparent telling it in their own voice is what families treasure
+  most).
+- ⭐ **Story prompts** [FE] — suggested questions to ask relatives ("What was your
+  first job?") to draw out history.
+- **Document vault** [FE solo / BE shared] — scans of certificates, letters,
+  immigration papers attached to a person.
+- **Recipe keeper** [FE] — family recipes tied to the person they came from.
+- **Single-life timeline** [FE] — per-person mini-timeline of events, jobs, moves.
+- **"Then and now" photo pairs** [FE] — same place or pose across generations.
+
+### Data entry & intelligence
+- ⭐ **Voice / conversational entry** [FE+] — talk to add people ("my grandmother
+  Rose was born in 1940 in Kyiv"); parse into records. (Plays to AI-workflow
+  interests.)
+- ⭐ **GEDCOM import/export** [FE] — the universal genealogy file format; lets you
+  pull real data from Ancestry/MyHeritage and makes the tool interoperable.
+  Highest-value "get real data in fast" feature.
+- ⭐ **Consistency checks** [FE] — flag impossible dates (born after a parent died,
+  etc.); prevents the data rot that kills genealogy projects.
+- **Duplicate detection** [FE] — flag when two entries might be the same person.
+- **Auto-fill suggestions** [FE] — surname inheritance, estimated generations.
+- **OCR for documents** [FE+] — pull names/dates off an uploaded certificate.
+
+### Collaboration & sharing  *(all BE — arrive with multi-user)*
+- **Invite links with roles** — view-only vs. edit, scoped per branch.
+- **Change history** — a family-wiki audit trail of who added what.
+- **Comments & questions on a person** — "does anyone know her maiden name?"
+- **Suggested edits / approval queue** — relatives propose, an admin confirms.
+- **Private/sensitive flags** — some info visible only to certain people.
+- **Notifications** — "your cousin added 3 people this week."
+
+### Engagement & delight
+- ⭐ **Family quiz mode** [FE] — "who is this?" from a photo, or "guess the
+  relationship." Genuinely fun at reunions.
+- **Birthday/anniversary digest** [FE solo / BE shared] — upcoming family dates.
+- **Printable keepsakes** [FE] — a formatted family book (PDF), poster-size tree,
+  holiday cards from the tree.
+- **Living family directory** [FE] — contact sheet of living members (uses the
+  contact field).
+- **Ancestor name ideas for new babies** [FE] — surface family names from the tree.
+
+### Insight & analysis  *(statistics wheelhouse)*
+- ⭐ **Family statistics dashboard** [FE] — average lifespan by generation, most
+  common names, geographic spread, family-size trends over time. A natural fit
+  for a stats major and genuinely fun to build.
+- **Longevity / demographic charts** [FE].
+- **Surname origin & distribution** [FE] — where each surname concentrates.
+- **Relationship-degree explorer** [FE] — how everyone connects to a chosen root.
+
+### Integrations & reach  *(mostly BE)*
+- **DNA-match notes** [FE] — a field for 23andMe/Ancestry match info (storage,
+  not analysis).
+- **Historical records linking** [FE] — link out to census/archive records.
+- **Public read-only family site** [BE] — a shareable website generated from the
+  data.
+- **Mobile capture** [FE/BE] — snap a photo at a reunion and tag people on the spot.
+
+---
+
+## Parking lot (undecided / needs a sketch first)
+
+Half-formed ideas and open questions to resolve before they become real work:
+
+- **What should the 3D view actually look like?** Stacked generation planes, a
+  radial burst, or a walkable corridor? Sketch options before building.
+- **Geocoding approach for the map** — on-the-fly (needs internet) vs. stored
+  coordinates (offline, but manual entry). Decide once; it's hard to change later.
+- **Backend choice** — Supabase/Firebase vs. Node vs. Python. Don't decide until
+  the multi-user leap is actually next; revisit then.
+- **How much AI to bake in** — conversational entry and OCR are powerful but add
+  dependencies and cost. Worth it, or keep the tool self-contained and free?
+- **Privacy model for living people** — a family tool holds sensitive data about
+  living relatives. What's the default visibility, and who controls it? This
+  needs a real answer before any public/shared version ships.
+- **Does this stay a personal tool or become a product?** If other families
+  might use it, that changes data model, privacy, and backend decisions. No need
+  to answer now, but worth holding in mind.
+- **GEDCOM round-trip fidelity** — GEDCOM is messy in practice; decide how much
+  of it to support vs. a clean subset.
+
+---
+
 *Last updated: December 2026 (project at v5 — modular refactor complete).*
