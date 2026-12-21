@@ -167,16 +167,17 @@
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   /* ---------- Print: clean tree only ---------- */
+  /* Print: hide the whole app and show only a dedicated print container that
+     JS fills with a correctly-scaled copy of the tree. */
+  #printArea{display:none}
+  #printTitleLine{font-family:Fraunces,serif;font-weight:600;font-size:18px;margin:0 0 10px;text-align:center}
   @media print{
-    header,nav.tabs,.graph-bar,.lgd,.hint,.toast,#p-people,#p-rels{display:none !important}
-    .panel{display:none !important}
-    #p-graph.active{display:block !important}
-    .sec-head{display:none}
-    body{background:#fff}
-    .graph-wrap{border:none;background:#fff;height:auto;overflow:visible}
-    #viewport{position:static;transform:none !important}
+    body>*{display:none !important}
+    #printArea{display:block !important}
+    #printArea svg{display:block;margin:0 auto}
     @page{margin:1cm}
   }
+  body.printing-multipage #printArea svg{max-width:none}
 </style>
 
 <header>
@@ -259,7 +260,7 @@
         <span class="zoomlvl" id="zoomLvl">100%</span>
         <button onclick="zoomBy(1)" title="Zoom in">+</button>
         <button class="tiny" onclick="fitGraph()">Fit</button>
-        <button class="tiny" onclick="window.print()">Print</button>
+        <button class="tiny" onclick="openPrintDialog()">Print / PDF</button>
       </div>
     </div>
     <div class="scope-panel" id="scopePanel">
@@ -333,7 +334,16 @@
             <div class="fld"><label>Birthplace</label><input type="text" class="f" id="f_bplace"></div>
             <div class="fld"><label>Place of death / residence</label><input type="text" class="f" id="f_dplace"></div>
           </div>
-          <div class="fld"><label>Contact <span style="font-weight:400">(email, phone, etc.)</span></label><input type="text" class="f" id="f_contact" placeholder="e.g. name@email.com · 555-1234"></div>
+          <div class="two">
+            <div class="fld"><label>Gender <span style="font-weight:400">(for relationship labels)</span></label>
+              <select class="f" id="f_gender">
+                <option value="">Unspecified</option>
+                <option value="m">Male</option>
+                <option value="f">Female</option>
+              </select>
+            </div>
+            <div class="fld"><label>Contact <span style="font-weight:400">(email, phone)</span></label><input type="text" class="f" id="f_contact" placeholder="name@email.com"></div>
+          </div>
         </div>
       </div>
       <div class="fld"><label>Notes / story</label><textarea class="f" id="f_notes" rows="3" placeholder="Anything worth remembering — origins, character, milestones…"></textarea></div>
@@ -358,6 +368,37 @@
   <div class="modal modal-wide" id="detailModal"></div>
 </div>
 
+<div class="scrim" id="printScrim">
+  <div class="modal">
+    <h3>Print / save as PDF</h3>
+    <div class="body">
+      <div class="hint" style="margin-bottom:14px">Prints the tree exactly as currently scoped and centered. To change what's included, close this and adjust the Scope controls first. To save as PDF, choose "Save as PDF" as the destination in the print dialog.</div>
+      <div class="two">
+        <div class="fld"><label>Paper size</label>
+          <select class="f" id="printPaper">
+            <option value="letter">Letter (8.5 × 11 in)</option>
+            <option value="a4">A4</option>
+            <option value="legal">Legal (8.5 × 14 in)</option>
+            <option value="tabloid">Tabloid (11 × 17 in)</option>
+          </select>
+        </div>
+        <div class="fld"><label>Orientation</label>
+          <select class="f" id="printOrient">
+            <option value="landscape">Landscape (wider trees)</option>
+            <option value="portrait">Portrait (taller trees)</option>
+          </select>
+        </div>
+      </div>
+      <div class="fld"><label>Title on the printout <span style="font-weight:400">(optional)</span></label><input type="text" class="f" id="printTitle" placeholder="e.g. Descendants of Gregory Moses Lifshitz"></div>
+      <label style="display:flex;gap:7px;align-items:center;cursor:pointer;font-size:13px"><input type="checkbox" id="printMultipage"> Allow spilling onto multiple pages (for very large trees, keeps boxes readable)</label>
+    </div>
+    <div class="foot"><button onclick="closePrint()">Cancel</button>
+      <button class="primary" onclick="doPrint()">Print</button></div>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" accept="application/json,.json" style="display:none">
 
@@ -369,19 +410,91 @@
 let DB = { version:1, people:[], rels:[] };
 const uid = () => Math.random().toString(36).slice(2,9);
 
-/* ---------- persistence ---------- */
+/* ============================================================
+   DATA SAFETY
+   - A local backup is kept in the browser (localStorage) and
+     restored when you reopen the page, so a reload or crash
+     doesn't lose work. This is a safety net, NOT a substitute
+     for Export: it lives only in this browser on this computer.
+   - 'dirty' tracks unsaved-to-file changes to warn on close.
+   - Deletes can be undone (last delete only).
+   ============================================================ */
+const LS_KEY='familyRecords.autosave.v1';
+let dirtySinceExport=false;    // changed since last Export to a file?
+let lastExportedAt=null;
+let autosaveTimer=null;
+
+// Call this after ANY mutation to DB. Marks dirty and schedules a backup.
+function touchDB(){
+  dirtySinceExport=true;
+  clearTimeout(autosaveTimer);
+  autosaveTimer=setTimeout(saveLocal, 1500);   // debounce bursts of edits
+}
+function saveLocal(){
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify({savedAt:Date.now(),db:DB}));
+  }catch(e){ /* quota or privacy mode — silent; Export still works */ }
+}
+function loadLocal(){
+  try{
+    const raw=localStorage.getItem(LS_KEY); if(!raw) return null;
+    const o=JSON.parse(raw); if(!o.db||!o.db.people||!o.db.rels) return null;
+    return o;
+  }catch{ return null; }
+}
+// On startup: if a local backup exists and is non-empty, offer to restore it.
+function maybeRestore(){
+  const o=loadLocal();
+  if(!o || !o.db.people.length) return false;
+  // If the seeded/demo DB is what's showing, prefer the backup silently only
+  // when it's clearly richer; otherwise ask.
+  const when=new Date(o.savedAt);
+  const ago=timeAgo(o.savedAt);
+  const msg=`Found a saved backup in this browser (${o.db.people.length} people, from ${ago}). Restore it?\n\nOK = restore your saved work.\nCancel = keep what's currently loaded.`;
+  if(confirm(msg)){ DB=o.db; normalizeDB(); renderAll(); toast('Restored your saved work.'); return true; }
+  return false;
+}
+function timeAgo(ts){
+  const s=Math.floor((Date.now()-ts)/1000);
+  if(s<60) return 'just now';
+  if(s<3600) return Math.floor(s/60)+' min ago';
+  if(s<86400) return Math.floor(s/3600)+' hr ago';
+  return Math.floor(s/86400)+' day(s) ago';
+}
+// Ensure older/imported data has the fields newer code expects.
+function normalizeDB(){
+  DB.people.forEach(p=>{ if(p.gender===undefined)p.gender=''; if(!Array.isArray(p.gallery))p.gallery=p.gallery?[p.gallery]:[]; });
+}
+
+/* ---------- persistence (file) ---------- */
 function doExport(){
   const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='family-records.json'; a.click();
+  dirtySinceExport=false; lastExportedAt=Date.now(); saveLocal();
   toast('Exported family-records.json — keep this file safe.');
 }
 function doImport(){ document.getElementById('fileIn').click(); }
 document.getElementById('fileIn').addEventListener('change',e=>{
   const file=e.target.files[0]; if(!file)return;
   const r=new FileReader();
-  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.people||!d.rels)throw 0; DB=d; renderAll(); toast('Imported '+DB.people.length+' people.'); }catch{ toast('That file could not be read as family records.'); } };
+  r.onload=()=>{
+    let d; try{ d=JSON.parse(r.result); if(!d.people||!d.rels)throw 0; }
+    catch{ toast('That file could not be read as family records.'); return; }
+    // Confirm before replacing non-trivial existing work.
+    if(DB.people.length>0){
+      if(!confirm(`Import will REPLACE the ${DB.people.length} people currently loaded with ${d.people.length} from the file.\n\nOK = replace.  Cancel = keep current.\n\n(Tip: Export first if you're unsure.)`)) return;
+    }
+    DB=d; normalizeDB(); dirtySinceExport=true; saveLocal(); renderAll();
+    toast('Imported '+DB.people.length+' people.');
+  };
   r.readAsText(file); e.target.value='';
+});
+
+// Warn if closing with changes not yet written to a file.
+window.addEventListener('beforeunload',e=>{
+  saveLocal();
+  if(dirtySinceExport && DB.people.length){ e.preventDefault(); e.returnValue=''; }
 });
 
 /* ---------- helpers ---------- */
@@ -413,6 +526,7 @@ function openPerson(id){
   document.getElementById('pid').value=id||'';
   const p=id?byId(id):{};
   ['first','last','maiden','born','died','bplace','dplace','contact','notes'].forEach(k=>{document.getElementById('f_'+k).value=p[k]||'';});
+  document.getElementById('f_gender').value=p.gender||'';
   document.getElementById('f_gallery').value=(p.gallery||[]).join('\n');
   editPhoto=p.photo||null;
   renderAvatarPreview();
@@ -449,24 +563,52 @@ function downscaleImage(src,maxDim,cb){
   img.onerror=()=>cb(src);
   img.src=src;
 }
-function closeModal(){ document.getElementById('scrim').classList.remove('open'); }
+function closeModal(){
+  // If the user opened a freshly-created relative stub and cancelled without
+  // naming them, roll back the empty stub and its link so we don't leave a blank.
+  if(pendingNewPersonId){
+    const p=byId(pendingNewPersonId);
+    // A stub counts as "unfilled" if it has no first name AND no notes/dates —
+    // the auto-filled surname alone doesn't count as the user having named them.
+    if(p && !p.first && !p.born && !p.died && !p.notes && !p.contact){
+      DB.people=DB.people.filter(x=>x.id!==pendingNewPersonId);
+      DB.rels=DB.rels.filter(r=>r.a!==pendingNewPersonId&&r.b!==pendingNewPersonId);
+      touchDB(); renderAll();
+    }
+    pendingNewPersonId=null;
+  }
+  document.getElementById('scrim').classList.remove('open');
+}
 function savePerson(){
   const id=document.getElementById('pid').value;
   const get=k=>document.getElementById('f_'+k).value.trim();
   if(!get('first')&&!get('last')){ toast('Give the person at least a first or last name.'); return; }
   const gallery=get('gallery').split('\n').map(s=>s.trim()).filter(Boolean);
+  const gender=document.getElementById('f_gender').value;
   const rec={first:get('first'),last:get('last'),maiden:get('maiden'),born:get('born'),died:get('died'),
-    bplace:get('bplace'),dplace:get('dplace'),contact:get('contact'),notes:get('notes'),
+    bplace:get('bplace'),dplace:get('dplace'),contact:get('contact'),notes:get('notes'),gender,
     photo:editPhoto||'',gallery};
   if(id){ Object.assign(byId(id),rec); } else { rec.id=uid(); DB.people.push(rec); }
-  closeModal(); renderAll(); toast('Saved.');
+  pendingNewPersonId=null;   // a saved stub is now a real person; don't roll back
+  closeModal(); touchDB(); renderAll(); toast('Saved.');
 }
+let lastDeleted=null;   // {people:[...], rels:[...]} for one-step undo
 function deletePerson(){
   const id=document.getElementById('pid').value; if(!id)return;
   if(!confirm('Delete this person and all their relationship links?'))return;
+  const person=byId(id);
+  const removedRels=DB.rels.filter(r=>r.a===id||r.b===id);
+  lastDeleted={people:[person],rels:removedRels};
   DB.people=DB.people.filter(p=>p.id!==id);
   DB.rels=DB.rels.filter(r=>r.a!==id&&r.b!==id);
-  closeModal(); renderAll(); toast('Deleted.');
+  closeModal(); touchDB(); renderAll();
+  showUndoToast(`Deleted ${shortName(person)}.`);
+}
+function undoDelete(){
+  if(!lastDeleted)return;
+  DB.people.push(...lastDeleted.people);
+  DB.rels.push(...lastDeleted.rels);
+  lastDeleted=null; touchDB(); renderAll(); toast('Restored.');
 }
 function relsFor(id){
   const parents=[],children=[],partners=[];
@@ -531,6 +673,15 @@ function openDetail(id){
       ${p.notes?`<div class="detail-sec"><h4>Notes</h4><p>${escapeHtml(p.notes)}</p></div>`:''}
       ${galleryHtml}
       ${relHtml||'<div class="detail-sec"><p style="color:var(--ink-soft)">No relationships recorded yet.</p></div>'}
+      <div class="detail-sec">
+        <h4>Add a relative</h4>
+        <div class="rel-chips">
+          <button class="tiny" onclick="addRelative('${p.id}','parent')">+ Parent</button>
+          <button class="tiny" onclick="addRelative('${p.id}','child')">+ Child</button>
+          <button class="tiny" onclick="addRelative('${p.id}','partner')">+ Partner</button>
+        </div>
+        <div class="hint" style="margin-top:7px">Creates a new person already linked to ${escapeHtml(shortName(p))}, then opens them to fill in.</div>
+      </div>
     </div>
     <div class="foot"><div></div><div style="display:flex;gap:8px">
       <button onclick="closeDetail()">Close</button>
@@ -538,12 +689,89 @@ function openDetail(id){
     </div></div>`;
   document.getElementById('detailScrim').classList.add('open');
 }
+// Create a new person linked to `anchorId` in the given role, then open to edit.
+let pendingNewPersonId=null;  // so Cancel on the edit can roll back an empty stub
+function addRelative(anchorId,role){
+  const np={id:uid(),first:'',last:'',maiden:'',born:'',died:'',bplace:'',dplace:'',contact:'',notes:'',gender:'',photo:'',gallery:[]};
+  // sensible surname default: child/partner often share the anchor's last name
+  const anchor=byId(anchorId);
+  if(role==='child'||role==='partner') np.last=anchor.last||'';
+  DB.people.push(np);
+  if(role==='parent')  DB.rels.push({id:uid(),type:'parent',a:np.id,b:anchorId});
+  if(role==='child')   DB.rels.push({id:uid(),type:'parent',a:anchorId,b:np.id});
+  if(role==='partner') DB.rels.push({id:uid(),type:'partner-married',a:anchorId,b:np.id});
+  pendingNewPersonId=np.id;
+  touchDB();
+  closeDetail();
+  openPerson(np.id);
+}
 function closeDetail(){ document.getElementById('detailScrim').classList.remove('open'); }
 function centerOnInTree(id){
   closeDetail();
   showTab('graph');
   document.getElementById('gFocus').value=id;
   renderGraph(true);
+}
+
+/* ---------- PRINT / PDF ---------- */
+function openPrintDialog(){
+  // default the title to the current view
+  const focus=document.getElementById('gFocus').value;
+  const dir=document.getElementById('gDir').value;
+  const who=focus?shortName(byId(focus)):'';
+  let t='';
+  if(who) t = dir==='down'?`Descendants of ${who}` : dir==='up'?`Ancestors of ${who}` : `Family of ${who}`;
+  document.getElementById('printTitle').value=t;
+  document.getElementById('printScrim').classList.add('open');
+}
+function closePrint(){ document.getElementById('printScrim').classList.remove('open'); }
+// printable area (inches) for each paper size, portrait; margins ~1cm each side.
+const PAPER={letter:[8.5,11],a4:[8.27,11.69],legal:[8.5,14],tabloid:[11,17]};
+function doPrint(){
+  const svg=document.getElementById('svg');
+  if(!svg || !svg.getAttribute('width')){ toast('Nothing to print — open a tree first.'); return; }
+  const paper=document.getElementById('printPaper').value;
+  const orient=document.getElementById('printOrient').value;
+  const title=document.getElementById('printTitle').value.trim();
+  const multipage=document.getElementById('printMultipage').checked;
+
+  let [pw,ph]=PAPER[paper];
+  if(orient==='landscape') [pw,ph]=[ph,pw];
+  const MARGIN=0.8;                          // inches, matches @page roughly
+  const DPI=96;
+  const availW=(pw-2*MARGIN)*DPI;
+  const availH=(ph-2*MARGIN)*DPI - 36;       // reserve ~36px for the title line
+  const W=+svg.getAttribute('width'), H=+svg.getAttribute('height');
+
+  const clone=svg.cloneNode(true);
+  clone.removeAttribute('style');
+  if(multipage){
+    // keep boxes at natural size; let the browser paginate. Fit width only.
+    const s=Math.min(1, availW/W);
+    clone.setAttribute('width', W*s); clone.setAttribute('height', H*s);
+    document.body.classList.add('printing-multipage');
+  }else{
+    // scale to fit the whole tree on one page
+    const s=Math.min(availW/W, availH/H);
+    clone.setAttribute('width', W*s); clone.setAttribute('height', H*s);
+    document.body.classList.remove('printing-multipage');
+  }
+
+  const area=document.getElementById('printArea');
+  area.innerHTML = (title?`<div id="printTitleLine">${escapeHtml(title)}</div>`:'') ;
+  area.appendChild(clone);
+
+  // set the @page size so the browser's default matches the user's choice
+  let styleEl=document.getElementById('printPageStyle');
+  if(!styleEl){ styleEl=document.createElement('style'); styleEl.id='printPageStyle'; document.head.appendChild(styleEl); }
+  styleEl.textContent=`@page{size:${paper} ${orient};margin:${MARGIN}in}`;
+
+  closePrint();
+  // give layout a beat, then print, then clean up
+  setTimeout(()=>{
+    window.print();
+    setTimeout(()=>{ area.innerHTML=''; document.body.classList.remove('printing-multipage'); }, 500);
+  }, 150);
 }
 
 /* ---------- HOW ARE TWO PEOPLE RELATED ---------- */
@@ -565,33 +793,39 @@ function ancestorDistances(id){
 function ordinal(n){ const s=['th','st','nd','rd'],v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
 function timesRemoved(n){ return n===1?'once removed':n===2?'twice removed':n===3?'thrice removed':n+' times removed'; }
 
+// Pick a gendered word based on B's gender ('m'/'f'/'' = unspecified -> neutral).
+function g(genderB,male,female,neutral){ return genderB==='m'?male:genderB==='f'?female:neutral; }
+
 // Core: classify the consanguineous (blood) relationship from A to B.
+// genderB is B's gender code; it selects father/mother, aunt/uncle, etc.
 function kinshipTerm(aDist,bDist,genderB){
   // aDist = generations from common ancestor down to A; bDist = down to B
   if(aDist===0&&bDist===0) return 'the same person';
   // direct line
-  if(aDist===0) return descendTerm(bDist);        // B is A's descendant
-  if(bDist===0) return ascendTerm(aDist);          // B is A's ancestor
-  if(aDist===1&&bDist===1) return 'sibling';
+  if(aDist===0) return descendTerm(bDist,genderB);  // B is A's descendant
+  if(bDist===0) return ascendTerm(aDist,genderB);    // B is A's ancestor
+  if(aDist===1&&bDist===1) return g(genderB,'brother','sister','sibling');
   // aunt/uncle & niece/nephew (one side is 1)
-  if(aDist===1){ // B is aDist=1 (A is parent-level), B deeper -> B is A's niece/nephew line
-    const greats=bDist-2; return (greats>0?greatPrefix(greats):'')+'niece or nephew';
+  if(aDist===1){ // A is parent-level, B deeper -> B is A's niece/nephew line
+    const greats=bDist-2; return (greats>0?greatPrefix(greats):'')+g(genderB,'nephew','niece','niece or nephew');
   }
-  if(bDist===1){ const greats=aDist-2; return (greats>0?greatPrefix(greats):'')+'aunt or uncle'; }
-  // cousins
+  if(bDist===1){ const greats=aDist-2; return (greats>0?greatPrefix(greats):'')+g(genderB,'uncle','aunt','aunt or uncle'); }
+  // cousins (gender doesn't change the English term)
   const cousinDegree=Math.min(aDist,bDist)-1;
   const removed=Math.abs(aDist-bDist);
   let term=ordinal(cousinDegree)+' cousin';
   if(removed) term+=' '+timesRemoved(removed);
   return term;
 }
-function descendTerm(d){ // B is d generations below A
-  if(d===1) return 'child'; if(d===2) return 'grandchild';
-  return greatPrefix(d-2)+'grandchild';
+function descendTerm(d,genderB){ // B is d generations below A
+  if(d===1) return g(genderB,'son','daughter','child');
+  if(d===2) return g(genderB,'grandson','granddaughter','grandchild');
+  return greatPrefix(d-2)+g(genderB,'grandson','granddaughter','grandchild');
 }
-function ascendTerm(d){ // B is d generations above A
-  if(d===1) return 'parent'; if(d===2) return 'grandparent';
-  return greatPrefix(d-2)+'grandparent';
+function ascendTerm(d,genderB){ // B is d generations above A
+  if(d===1) return g(genderB,'father','mother','parent');
+  if(d===2) return g(genderB,'grandfather','grandmother','grandparent');
+  return greatPrefix(d-2)+g(genderB,'grandfather','grandmother','grandparent');
 }
 function greatPrefix(n){ return 'great-'.repeat(n)+(n>0?'':''); }
 
@@ -613,7 +847,7 @@ function computeRelation(){
   let headline='', path='';
   if(best && !(best.ad===0&&best.bd===0)){
     // B's relationship TO A: B is 'bd' down, A is 'ad' down from common ancestor
-    const term=kinshipTerm(best.ad,best.bd);
+    const term=kinshipTerm(best.ad,best.bd,B.gender||'');
     headline=`${shortName(B)} is ${shortName(A)}'s <b>${term}</b>.`;
     const ancName=shortName(byId(best.anc));
     if(best.anc===a) path=`${shortName(B)} descends directly from ${shortName(A)}.`;
@@ -621,7 +855,8 @@ function computeRelation(){
     else path=`Their nearest shared ancestor is <span class="step">${escapeHtml(ancName)}</span> — ${shortName(A)} is ${best.ad} generation${best.ad>1?'s':''} down, ${shortName(B)} is ${best.bd} down.`;
   } else if(spouseRel){
     const st=spouseRel.type.split('-')[1];
-    headline=`${shortName(B)} is ${shortName(A)}'s <b>${st==='married'?'spouse':st==='partnered'?'partner':'former '+(st)+' partner'}</b>.`;
+    const spouseWord=st==='married'?g(B.gender||'','husband','wife','spouse'):st==='partnered'?'partner':'former '+st+' partner';
+    headline=`${shortName(B)} is ${shortName(A)}'s <b>${spouseWord}</b>.`;
   } else if(spouseRel===undefined && marriedInPath(a,b)){
     headline=marriedInPath(a,b);
   } else {
@@ -675,9 +910,9 @@ function addRel(){
   if(dup){ toast('That link already exists.'); return; }
   if(type==='parent'&&DB.rels.some(r=>r.type==='parent'&&r.a===b&&r.b===a)){ toast('That would make a parent their own child.'); return; }
   const rec={id:uid(),type,a,b}; if(type.startsWith('partner')&&year) rec.year=year;
-  DB.rels.push(rec); document.getElementById('rYear').value=''; renderAll(); toast('Linked.');
+  DB.rels.push(rec); document.getElementById('rYear').value=''; touchDB(); renderAll(); toast('Linked.');
 }
-function removeRel(id){ DB.rels=DB.rels.filter(r=>r.id!==id); renderAll(); }
+function removeRel(id){ DB.rels=DB.rels.filter(r=>r.id!==id); touchDB(); renderAll(); }
 function renderRels(){
   fillSelect(document.getElementById('rA'),'— choose —');
   fillSelect(document.getElementById('rB'),'— choose —'); syncRelLabels();
@@ -1207,7 +1442,12 @@ function fitGraph(){
 function trim(s,n){ return s.length>n?s.slice(0,n-1)+'…':s; }
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 let toastT;
-function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2600); }
+function toast(msg){ const el=document.getElementById('toast'); el.innerHTML=escapeHtml(msg); el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2600); }
+function showUndoToast(msg){
+  const el=document.getElementById('toast');
+  el.innerHTML=escapeHtml(msg)+' <button class="tiny" style="margin-left:10px;background:var(--paper-2);color:var(--ink);border:none;padding:3px 9px" onclick="undoDelete();document.getElementById(\'toast\').classList.remove(\'show\')">Undo</button>';
+  el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),6000);
+}
 function renderAll(){ renderPeople(); if(document.getElementById('p-rels').classList.contains('active'))renderRels(); if(document.getElementById('p-graph').classList.contains('active'))renderGraph(true); }
 
 /* ---------- seed demo: includes a remarriage with kids from both unions ---------- */
@@ -1231,9 +1471,13 @@ function renderAll(){ renderPeople(); if(document.getElementById('p-rels').class
     {id:uid(),type:'parent',a:susan,b:jake},{id:uid(),type:'parent',a:tom,b:jake}
   );
 })();
+normalizeDB();
 renderAll();
 onModeChange();
+// Offer to restore a browser backup from a previous session, if one exists.
+maybeRestore();
 document.getElementById('detailScrim').addEventListener('click',e=>{ if(e.target.id==='detailScrim') closeDetail(); });
 document.getElementById('scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') closeModal(); });
+document.getElementById('printScrim').addEventListener('click',e=>{ if(e.target.id==='printScrim') closePrint(); });
 window.addEventListener('resize',()=>{ if(document.getElementById('p-graph').classList.contains('active'))applyView(); });
 </script>

@@ -59,6 +59,11 @@ center and any branch be shown on its own.
 
 ## Version history
 
+- **v4** — data safety (browser auto-backup, restore on reopen, undo for
+  deletes, confirm-before-overwrite on import, unsaved-changes warning on close);
+  a gender field driving gendered kinship terms (father/mother, aunt/uncle, etc.);
+  inline "add a relative" from a person's detail view; and print / PDF export
+  that scales the current tree to fit a chosen paper size and orientation.
 - **v3** — richer person records (photos, contact, notes), person detail view,
   search, and the "how are two people related" tool.
 - **v2** — the tidy-tree layout engine; correct handling of couples,
