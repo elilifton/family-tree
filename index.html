@@ -4,29 +4,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Records</title>
+<!-- Favicon: a small serif monogram in a ring, drawn inline so there's no 404
+     and no extra file. The letter is swapped to match the family name. -->
+<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f4efe4'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23201c15' stroke-width='1.6'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='Georgia,serif' font-size='15' font-weight='600' fill='%23201c15'%3EF%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
-<header>
-  <div class="wrap">
-    <div class="head-row">
-      <h1>Family Records<span class="sub">A working archive · v5</span></h1>
-      <div class="io">
-        <button class="tiny" onclick="doImport()">Import file</button>
-        <button class="tiny" onclick="doExport()">Export file</button>
+<!-- ============ THE BOOK COVER (turns open on entry) ============ -->
+<div class="cover" id="cover">
+  <div class="cover-inner-border"></div>
+  <div class="cover-face">
+    <div class="crestC" id="coverCrest">F</div>
+    <div class="estC">Family Records</div>
+    <h1 class="titleC" id="coverTitle">Family Records</h1>
+    <div class="subtitleC">a record of the family, kept together</div>
+    <div class="ornamentC"><span>❦</span></div>
+    <button class="openbtn" onclick="openBook()">Open the book</button>
+  </div>
+</div>
+
+<!-- ============ THE APP (A3 shell: spine rail + content) ============ -->
+<div class="app" id="app">
+  <aside class="rail">
+    <div class="crest" id="railCrest">F</div>
+    <div class="rail-kicker">Family Records</div>
+    <h1 class="rail-title" id="railTitle">Family Records</h1>
+    <nav class="rail-nav">
+      <a id="nav-home" class="active" onclick="showTab('home')">Home</a>
+      <a id="nav-graph" onclick="showTab('graph')">The Tree <span class="ct">view</span></a>
+      <a id="nav-people" onclick="showTab('people')">People <span class="ct" id="navPeopleCt">0</span></a>
+      <a id="nav-rels" onclick="showTab('rels')">Relationships <span class="ct" id="navRelsCt">0</span></a>
+    </nav>
+    <div class="rail-io">
+      <button class="tiny" onclick="doImport()">Import file</button>
+      <button class="tiny" onclick="doExport()">Export file</button>
+    </div>
+    <div class="rail-acct">
+      <span class="acct-state">Signed in · this family</span>
+      <a class="acct-link" onclick="acctSoon()">Account</a>
+      <a class="acct-link" onclick="acctSoon()">Switch family</a>
+      <a class="acct-link" onclick="acctSoon()">Log out</a>
+    </div>
+  </aside>
+
+  <main class="content">
+  <!-- HOME -->
+  <section id="p-home" class="panel active">
+    <div class="home-hero">
+      <div class="est">Welcome</div>
+      <h2 class="home-h">Every name, every branch, <em>kept together.</em></h2>
+      <p class="home-sub" id="homeSub">A record of the family — births, marriages, the places people left and the places they made home. Begin anywhere; follow the line wherever it leads.</p>
+      <div class="home-actions">
+        <button class="btn" onclick="showTab('graph')">Open the tree</button>
+        <button class="btn ghost" onclick="openPerson()">Add a relative</button>
       </div>
     </div>
-    <nav class="tabs">
-      <button id="t-people" class="active" onclick="showTab('people')">People</button>
-      <button id="t-rels" onclick="showTab('rels')">Relationships</button>
-      <button id="t-graph" onclick="showTab('graph')">Tree view</button>
-    </nav>
-  </div>
-</header>
+    <section class="onthisday">
+      <div class="otd-head"><h3>On this day in the family</h3><span class="date" id="otdDate"></span></div>
+      <div class="otd-list" id="otdList"></div>
+    </section>
+  </section>
 
-<main class="wrap">
-  <section id="p-people" class="panel active">
+  <section id="p-people" class="panel">
     <div class="sec-head">
       <h2>People <span class="count" id="peopleCount">0</span></h2>
       <button class="primary" onclick="openPerson()">+ Add person</button>
@@ -132,7 +172,13 @@
     </div>
     <p class="hint">Drag to pan, scroll or use +/– to zoom. Couples sit bonded together; each child descends from the specific union it belongs to. Click any box to recenter.</p>
   </section>
-</main>
+  </main>
+</div><!-- /.app -->
+
+<footer class="app-footer">
+  <span>Family Records · a personal genealogy project</span>
+  <span>Kept by the family · <a href="https://github.com/elilifton/family-tree" target="_blank" rel="noopener">source on GitHub</a></span>
+</footer>
 
 <div class="scrim" id="scrim">
   <div class="modal modal-wide">
@@ -240,6 +286,8 @@
 <script src="js/kinship.js"></script>
 <script src="js/print.js"></script>
 <script src="js/tree.js"></script>
+<script src="js/home.js"></script>
+<script src="js/shell.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

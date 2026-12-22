@@ -79,11 +79,25 @@ window.addEventListener('beforeunload',e=>{
 });
 /* ---------- tabs ---------- */
 function showTab(t){
-  ['people','rels','graph'].forEach(x=>{
-    document.getElementById('p-'+x).classList.toggle('active',x===t);
-    document.getElementById('t-'+x).classList.toggle('active',x===t);
+  // panels present in the DOM
+  ['home','people','rels','graph'].forEach(x=>{
+    const panel=document.getElementById('p-'+x);
+    if(panel) panel.classList.toggle('active',x===t);
   });
+  // rail nav active state (ids: nav-home, nav-graph, nav-people, nav-rels)
+  const navMap={home:'nav-home',graph:'nav-graph',people:'nav-people',rels:'nav-rels'};
+  Object.values(navMap).forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.remove('active'); });
+  const active=document.getElementById(navMap[t]); if(active) active.classList.add('active');
   if(t==='rels')renderRels();
   if(t==='graph')renderGraph(true);
+  if(t==='home')renderHome();
 }
-function renderAll(){ renderPeople(); if(document.getElementById('p-rels').classList.contains('active'))renderRels(); if(document.getElementById('p-graph').classList.contains('active'))renderGraph(true); }
+function renderAll(){
+  renderPeople();
+  // keep rail counts in sync
+  const pc=document.getElementById('navPeopleCt'); if(pc) pc.textContent=DB.people.length;
+  const rc=document.getElementById('navRelsCt'); if(rc) rc.textContent=DB.rels.length;
+  if(document.getElementById('p-home') && document.getElementById('p-home').classList.contains('active')) renderHome();
+  if(document.getElementById('p-rels').classList.contains('active'))renderRels();
+  if(document.getElementById('p-graph').classList.contains('active'))renderGraph(true);
+}

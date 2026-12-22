@@ -21,10 +21,14 @@
   );
 })();
 normalizeDB();
-renderAll();
+applyFamilyName();          // set cover/rail/title/favicon from DB.meta
 onModeChange();
+showTab('home');            // open on the Home view, behind the cover
+renderAll();
 // Offer to restore a browser backup from a previous session, if one exists.
 maybeRestore();
+applyFamilyName();          // re-apply in case restore changed the family name
+showTab('home');
 document.getElementById('detailScrim').addEventListener('click',e=>{ if(e.target.id==='detailScrim') closeDetail(); });
 document.getElementById('scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') closeModal(); });
 document.getElementById('printScrim').addEventListener('click',e=>{ if(e.target.id==='printScrim') closePrint(); });

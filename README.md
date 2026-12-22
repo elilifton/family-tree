@@ -87,6 +87,12 @@ which is what lets any person be the center and any branch stand alone.
 
 ## Version history
 
+- **v6** — real-website pass: a book cover (frontispiece) that turns open into
+  the app on entry; a dark spine-rail navigation with Home / Tree / People /
+  Relationships; an "On this day in the family" home view computed from records;
+  a configurable family name (cover, rail, page title, favicon); inline favicon
+  (no more 404); footer; and account-shell placeholders for the future
+  multi-family login. Runs as served modules (open via a local server).
 - **v5** — refactored from one HTML file into modular files (this structure).
 - **v4** — data safety, gender + gendered kinship, inline add-relative, print/PDF.
 - **v3** — richer person records, person detail view, search, kinship tool.
