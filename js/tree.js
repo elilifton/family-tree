@@ -7,7 +7,7 @@
    ------------------------------------------------------------
    Constants
    ============================================================ */
-const NW=158, NH=50;        // node box
+const NW=178, NH=56;        // node box (wider for names + photos)
 const COUPLE_GAP=30;        // gap between two bonded partners
 const SIB_GAP=34;           // gap between sibling units
 const GEN_GAP=78;           // vertical gap between generations
@@ -15,6 +15,7 @@ const PAD=40;
 const BUS_DROP=26;          // how far the descent bus drops before the horizontal bar
 
 function parentsOf(id){ return DB.rels.filter(r=>r.type==='parent'&&r.b===id).map(r=>r.a); }
+function childrenOf2(id){ return DB.rels.filter(r=>r.type==='parent'&&r.a===id).map(r=>r.b); }
 // Children of a UNIT (1 or 2 members). A child belongs here if EITHER member
 // is a parent — this handles children linked to only one spouse, and children
 // from a past union where the person is now bonded to someone else.
@@ -94,6 +95,9 @@ function renderGraph(resetView){
   const focusSel=document.getElementById('gFocus'), prev=focusSel.value;
   fillSelect(focusSel,'');
   if([...focusSel.options].some(o=>o.value===prev))focusSel.value=prev;
+  // keep the Trace-line dropdown in sync (same people list)
+  const line2=document.getElementById('gLine2');
+  if(line2){ const pv=line2.value; fillSelect(line2,'— none —'); if([...line2.options].some(o=>o.value===pv))line2.value=pv; }
   const focus=focusSel.value, dir=document.getElementById('gDir').value, includePast=document.getElementById('gPast').checked;
   const svg=document.getElementById('svg');
 
@@ -404,28 +408,38 @@ function renderGraph(resetView){
     const lbl=[lk.current?'':lk.status, lk.year||''].filter(Boolean).join(' · ');
     if(lbl) bonds+=`<text class="bondlabel" x="${midx}" y="${my+11}">${escapeHtml(lbl)}</text>`;
   });
+  // lineage set for "Trace line" (dim everyone not on the chosen person's line)
+  const traceId=(typeof lineTraceId!=='undefined')?lineTraceId:'';
+  let traceSet=null;
+  if(traceId && inView.has(traceId)){
+    traceSet=new Set([traceId]); const q=[traceId];
+    while(q.length){ const c=q.shift();
+      parentsOf(c).concat(childrenOf2(c)).forEach(x=>{ if(inView.has(x)&&!traceSet.has(x)){ traceSet.add(x); q.push(x); } });
+    }
+  }
+
   Object.keys(pos).forEach(id=>{
     const p=byId(id),{x,y}=pos[id]; const isF=id===focus;
-    const links=partnerLinks(id,true).filter(l=>inView.has(l.other));
-    const dim = links.length>0 && links.every(l=>!l.current) && id!==focus && parentsOf(id).every(pp=>!inView.has(pp));
-    const ar=18, acx=14+ar, acy=NH/2;  // avatar circle center
-    let avatar;
-    if(p.photo){
-      const cid='clip_'+id;
-      avatar=`<clipPath id="${cid}"><circle cx="${acx}" cy="${acy}" r="${ar}"/></clipPath>`+
-        `<image href="${p.photo}" x="${acx-ar}" y="${acy-ar}" width="${ar*2}" height="${ar*2}" clip-path="url(#${cid})" preserveAspectRatio="xMidYMid slice"/>`+
-        `<circle cx="${acx}" cy="${acy}" r="${ar}" fill="none" stroke="var(--line-strong)" stroke-width="1"/>`;
-    } else {
-      avatar=`<circle cx="${acx}" cy="${acy}" r="${ar}" fill="var(--leaf-soft)"/>`+
-        `<text x="${acx}" y="${acy+4}" text-anchor="middle" font-family="Fraunces,serif" font-size="13" fill="var(--leaf)" font-weight="600">${escapeHtml(initials(p))}</text>`;
-    }
-    const tx=acx+ar+8;  // text starts right of avatar
-    nodes+=`<g class="node${isF?' focus':''}${dim?' dim':''}" transform="translate(${x},${y})" style="cursor:pointer" onclick="recenter('${id}')" ondblclick="openDetail('${id}')">
-      <rect width="${NW}" height="${NH}" rx="8"/>
-      ${avatar}
-      <text x="${tx}" y="21">${escapeHtml(trim(shortName(p),16))}</text>
-      <text x="${tx}" y="38" class="dt">${escapeHtml(lifespan(p)||'')}</text>
-    </g>`;
+    const dim = traceSet ? !traceSet.has(id) : false;
+    const dec = !!p.died;
+    const av = p.photo
+      ? `<span class="av"><img src="${escapeHtml(p.photo)}" alt=""></span>`
+      : `<span class="av">${escapeHtml(initials(p))}</span>`;
+    // collapse handle: only when the node has children and we're showing descendants
+    const kids=childrenOf2(id);
+    const canCollapse = kids.length>0 && dir!=='up';
+    let collInner='–'; if(collapsed.has(id)) collInner='<span class="n">+'+kids.length+'</span>';
+    const coll = canCollapse ? `<div class="tcoll" onclick="event.stopPropagation();toggleCollapseNode('${id}')" title="fold / unfold branch">${collInner}</div>` : '';
+    const addBtns =
+      `<button class="taddbtn up" title="Add parent" onclick="event.stopPropagation();treeAddPop(event,'${id}','parent')">+</button>`+
+      `<button class="taddbtn down" title="Add child" onclick="event.stopPropagation();treeAddPop(event,'${id}','child')">+</button>`+
+      `<button class="taddbtn side" title="Add partner" onclick="event.stopPropagation();treeAddPop(event,'${id}','partner')">+</button>`;
+    nodes+=`<foreignObject x="${x}" y="${y}" width="${NW}" height="${NH}" style="overflow:visible">`+
+      `<div xmlns="http://www.w3.org/1999/xhtml" class="tnode${isF?' focus':''}${dim?' dim':''}${dec?' dec':''}" `+
+      `onclick="recenter('${id}')" ondblclick="zoomToNode('${id}')">`+
+        `${av}<div class="who"><div class="tnm">${escapeHtml(shortName(p))}</div><div class="tdt">${escapeHtml(lifespan(p)||'')}</div></div>`+
+        `${addBtns}${coll}`+
+      `</div></foreignObject>`;
   });
 
   const W=Math.max(maxRight+PAD,460), H=PAD+levelsSorted.length*(NH+GEN_GAP)+PAD;
@@ -433,6 +447,8 @@ function renderGraph(resetView){
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   svg.innerHTML=bonds+lineage+nodes;
   GRAPH_SIZE={W,H};
+  TREE_POS=pos; TREE_WH={W,H};  // expose for minimap
+  drawMinimap();
   // Defer fit to the next frame: when switching tabs the panel may not be
   // laid out yet, so clientWidth/Height read 0. requestAnimationFrame waits
   // until the browser has measured the now-visible panel.
@@ -440,13 +456,8 @@ function renderGraph(resetView){
 }
 function recenter(id){
   const cur=document.getElementById('gFocus').value;
-  if(id===cur){
-    // re-clicking the centered person toggles collapse of its branches
-    if(collapsed.has(id)) collapsed.delete(id); else collapsed.add(id);
-    toast(collapsed.has(id)?'Branch collapsed here.':'Branch expanded.');
-    renderGraph(true); return;
-  }
-  collapsed.delete(id);                 // expand a node when you navigate to it
+  if(id===cur){ zoomToNode(id); return; }   // re-click the center = zoom to it
+  collapsed.delete(id);                       // expand a node when you navigate to it
   document.getElementById('gFocus').value=id; renderGraph(true);
 }
 function onModeChange(){
@@ -478,34 +489,158 @@ function resetScope(){
 /* ---------- zoom & pan ---------- */
 let GRAPH_SIZE={W:100,H:100};
 let view={scale:1,tx:0,ty:0};
+let TREE_POS={}, TREE_WH={W:100,H:100};
+// minimum zoom = the scale that fits the whole tree, so you can't zoom out
+// into empty space past the tree. Recomputed on fit.
+let MIN_SCALE=0.25;
+function wrapSize(){ const w=document.getElementById('graphWrap'); return {cw:w.clientWidth,ch:w.clientHeight}; }
+function fitScale(){
+  const {cw,ch}=wrapSize(); if(cw<10) return 0.25;
+  const s=Math.min((cw-24)/GRAPH_SIZE.W,(ch-24)/GRAPH_SIZE.H,1);
+  return Math.max(0.12, isFinite(s)&&s>0?s:1);
+}
+function clampScale(s){ return Math.min(2.5, Math.max(MIN_SCALE, s)); }
 function applyView(){
   const vp=document.getElementById('viewport');
   vp.style.transform=`translate(${view.tx}px,${view.ty}px) scale(${view.scale})`;
-  document.getElementById('zoomLvl').textContent=Math.round(view.scale*100)+'%';
+  const zl=document.getElementById('zoomLvl'); if(zl) zl.textContent=Math.round(view.scale*100)+'%';
+  updateMiniBox();
 }
-function zoomBy(dir){ view.scale=Math.min(2.5,Math.max(.25,view.scale*(dir>0?1.2:1/1.2))); applyView(); }
+function zoomBy(dir){ zoomAt(dir>0?1.2:1/1.2); }
+// zoom keeping the canvas center fixed
+function zoomAt(factor){
+  const {cw,ch}=wrapSize(); const cx=cw/2, cy=ch/2;
+  const ns=clampScale(view.scale*factor);
+  const k=ns/view.scale;
+  view.tx = cx - (cx-view.tx)*k;
+  view.ty = cy - (cy-view.ty)*k;
+  view.scale=ns; applyView();
+}
 function fitGraph(){
-  const wrap=document.getElementById('graphWrap');
-  const cw=wrap.clientWidth, ch=wrap.clientHeight;
-  // If the panel isn't measured yet (0 width), retry shortly instead of
-  // collapsing the whole tree to scale 0 (which made it invisible).
+  const {cw,ch}=wrapSize();
   if(cw<10||ch<10){ setTimeout(fitGraph,60); return; }
-  const s=Math.min((cw-20)/GRAPH_SIZE.W, (ch-20)/GRAPH_SIZE.H, 1);
-  view.scale=Math.max(.25, isFinite(s)&&s>0 ? s : 1);
-  view.tx=Math.max(10,(cw - GRAPH_SIZE.W*view.scale)/2);
-  view.ty=20;
+  MIN_SCALE=fitScale();              // can't zoom out past the whole tree
+  view.scale=MIN_SCALE;
+  view.tx=Math.max(0,(cw - GRAPH_SIZE.W*view.scale)/2);
+  view.ty=18;
   applyView();
+}
+// smoothly center+zoom on one person (double-click, or minimap-ish)
+function zoomToNode(id){
+  const p=TREE_POS[id]; if(!p) return;
+  const {cw,ch}=wrapSize();
+  const target=Math.min(1.1, Math.max(view.scale, 0.9));
+  view.scale=clampScale(target);
+  const nodeCx=(p.x+NW/2)*view.scale, nodeCy=(p.y+NH/2)*view.scale;
+  view.tx=cw/2-nodeCx; view.ty=ch/2-nodeCy;
+  const vp=document.getElementById('viewport'); if(vp) vp.style.transition='transform .35s ease';
+  applyView();
+  setTimeout(()=>{const vp2=document.getElementById('viewport');if(vp2)vp2.style.transition='';},400);
 }
 (function setupPan(){
   const wrap=document.getElementById('graphWrap');
   let dragging=false,sx,sy,ox,oy;
-  wrap.addEventListener('mousedown',e=>{ if(e.target.closest('.node'))return; dragging=true;wrap.classList.add('dragging');sx=e.clientX;sy=e.clientY;ox=view.tx;oy=view.ty; });
+  wrap.addEventListener('mousedown',e=>{ if(e.target.closest('.tnode')||e.target.closest('.minimap')||e.target.closest('.tcoll')||e.target.closest('.taddbtn'))return; dragging=true;wrap.classList.add('dragging');sx=e.clientX;sy=e.clientY;ox=view.tx;oy=view.ty; });
   window.addEventListener('mousemove',e=>{ if(!dragging)return; view.tx=ox+(e.clientX-sx); view.ty=oy+(e.clientY-sy); applyView(); });
   window.addEventListener('mouseup',()=>{ dragging=false;wrap.classList.remove('dragging'); });
-  wrap.addEventListener('wheel',e=>{ e.preventDefault(); view.scale=Math.min(2.5,Math.max(.25,view.scale*(e.deltaY<0?1.08:1/1.08))); applyView(); },{passive:false});
-  // touch
+  wrap.addEventListener('wheel',e=>{ if(e.target.closest('.minimap'))return; e.preventDefault(); zoomAt(e.deltaY<0?1.08:1/1.08); },{passive:false});
   let tsx,tsy,tox,toy,td=false;
-  wrap.addEventListener('touchstart',e=>{ if(e.target.closest('.node')||e.touches.length>1)return; td=true;tsx=e.touches[0].clientX;tsy=e.touches[0].clientY;tox=view.tx;toy=view.ty; });
+  wrap.addEventListener('touchstart',e=>{ if(e.target.closest('.tnode')||e.touches.length>1)return; td=true;tsx=e.touches[0].clientX;tsy=e.touches[0].clientY;tox=view.tx;toy=view.ty; });
   wrap.addEventListener('touchmove',e=>{ if(!td)return; view.tx=tox+(e.touches[0].clientX-tsx);view.ty=toy+(e.touches[0].clientY-tsy);applyView(); },{passive:true});
   wrap.addEventListener('touchend',()=>{td=false;});
 })();
+
+/* ---------- Explore / Build mode ---------- */
+let treeMode='explore';
+function setMode(m){
+  treeMode=m;
+  document.body.classList.toggle('build-mode', m==='build');
+  document.getElementById('mode-explore').classList.toggle('on',m==='explore');
+  document.getElementById('mode-build').classList.toggle('on',m==='build');
+  const hint=document.getElementById('modeHint');
+  if(hint) hint.textContent = m==='build'
+    ? 'Build mode · hover a card for + to add a parent, child or partner'
+    : 'Click a card to re-center · double-click to zoom in';
+}
+
+/* ---------- Trace line (dim others + zoom to line) ---------- */
+let lineTraceId='';
+function onLineChange(){
+  lineTraceId=document.getElementById('gLine2').value;
+  renderGraph(false);
+  if(lineTraceId && TREE_POS[lineTraceId]) requestAnimationFrame(()=>zoomToNode(lineTraceId));
+}
+
+/* ---------- collapse ---------- */
+function toggleCollapseNode(id){
+  if(collapsed.has(id)) collapsed.delete(id); else collapsed.add(id);
+  renderGraph(false);
+}
+
+/* ---------- inline add on the tree (Build mode) ---------- */
+let treeAddCtx=null;
+function treeAddPop(ev,anchorId,role){
+  treeAddCtx={anchorId,role};
+  let pop=document.getElementById('treeAddPop');
+  if(!pop){ pop=document.createElement('div'); pop.id='treeAddPop'; pop.className='addpop'; document.body.appendChild(pop); }
+  const a=byId(anchorId);
+  const label=role==='parent'?`parent of ${shortName(a)}`:role==='child'?`child of ${shortName(a)}`:`partner of ${shortName(a)}`;
+  pop.innerHTML=`<h4>Add a ${role} <span style="font-weight:400;color:#6a6253;font-style:italic">(${escapeHtml(label)})</span></h4>`+
+    `<input id="tAddFirst" placeholder="First name">`+
+    `<input id="tAddLast" placeholder="Last name" value="${escapeHtml(role!=='parent'?(a.last||''):'')}">`+
+    `<div class="row"><button class="save" onclick="doTreeAdd()">Add</button><button class="cancel" onclick="closeTreeAdd()">Cancel</button></div>`;
+  pop.style.left=Math.min(ev.clientX,window.innerWidth-280)+'px';
+  pop.style.top=Math.min(ev.clientY,window.innerHeight-200)+'px';
+  pop.classList.add('open');
+  setTimeout(()=>{const f=document.getElementById('tAddFirst');if(f)f.focus();},30);
+}
+function closeTreeAdd(){ const p=document.getElementById('treeAddPop'); if(p)p.classList.remove('open'); treeAddCtx=null; }
+function doTreeAdd(){
+  if(!treeAddCtx) return;
+  const f=document.getElementById('tAddFirst').value.trim();
+  const l=document.getElementById('tAddLast').value.trim();
+  if(!f&&!l){ toast('Give a name.'); return; }
+  const np={id:uid(),first:f,last:l,maiden:'',born:'',died:'',bplace:'',dplace:'',contact:'',notes:'',gender:'',photo:'',gallery:[]};
+  DB.people.push(np);
+  const {anchorId,role}=treeAddCtx;
+  if(role==='parent') DB.rels.push({id:uid(),type:'parent',a:np.id,b:anchorId});
+  if(role==='child'){
+    DB.rels.push({id:uid(),type:'parent',a:anchorId,b:np.id});
+    const cur=partnerLinks(anchorId,false).filter(x=>true);
+    if(cur.length===1 && confirm(`Is ${shortName(byId(cur[0].other))} also a parent of ${f||'this child'}?`))
+      DB.rels.push({id:uid(),type:'parent',a:cur[0].other,b:np.id});
+  }
+  if(role==='partner') DB.rels.push({id:uid(),type:'partner-married',a:anchorId,b:np.id});
+  closeTreeAdd(); touchDB(); fillSelect(document.getElementById('gFocus'),''); renderGraph(false);
+  const l2=document.getElementById('gLine2'); if(l2) fillSelect(l2,'— none —');
+  toast('Added '+(f||l)+'.');
+}
+
+/* ---------- minimap ---------- */
+function drawMinimap(){
+  const mini=document.getElementById('miniSvg'); if(!mini) return;
+  const {W,H}=TREE_WH;
+  mini.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let dots='';
+  Object.keys(TREE_POS).forEach(id=>{ const p=TREE_POS[id];
+    dots+=`<rect x="${p.x}" y="${p.y}" width="${NW}" height="${NH}" rx="6" fill="#b9ac8c" opacity=".55"/>`; });
+  mini.innerHTML=dots;
+  updateMiniBox();
+}
+function updateMiniBox(){
+  const box=document.getElementById('miniBox'); const mini=document.getElementById('minimap'); if(!box||!mini) return;
+  const {cw,ch}=wrapSize(); const {W,H}=TREE_WH;
+  const mw=mini.clientWidth, mh=mini.clientHeight;
+  const sx=mw/W, sy=mh/H;
+  // visible region in tree coords: from (-tx/scale) size (cw/scale)
+  const vx=-view.tx/view.scale, vy=-view.ty/view.scale, vw=cw/view.scale, vh=ch/view.scale;
+  box.style.left=(vx*sx)+'px'; box.style.top=(vy*sy)+'px';
+  box.style.width=Math.max(8,vw*sx)+'px'; box.style.height=Math.max(8,vh*sy)+'px';
+}
+function minimapJump(ev){
+  const mini=document.getElementById('minimap'); const r=mini.getBoundingClientRect();
+  const {W,H}=TREE_WH; const mw=mini.clientWidth, mh=mini.clientHeight;
+  const tx=(ev.clientX-r.left)/mw*W, ty=(ev.clientY-r.top)/mh*H;  // tree coords clicked
+  const {cw,ch}=wrapSize();
+  view.tx=cw/2 - tx*view.scale; view.ty=ch/2 - ty*view.scale; applyView();
+}

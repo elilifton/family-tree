@@ -352,3 +352,74 @@ body{perspective:2200px;perspective-origin:50% 42%}
 /* section-level empty states warmer */
 .content .empty{border-color:var(--archive-rule-strong);color:#6a6253;font-family:'Newsreader',serif}
 .content .empty h3{font-family:'Fraunces',serif;color:var(--archive-ink)}
+
+/* ======================================================================
+   v8 — Interactive tree: near-fullscreen canvas, Explore/Build modes,
+   photo nodes, minimap, lineage dim+zoom. Overrides earlier tree CSS.
+   ====================================================================== */
+
+/* near-fullscreen canvas: fill the content area minus the toolbar */
+.graph-wrap.tree-full{height:calc(100vh - 230px);min-height:460px;border-color:var(--archive-rule-strong);border-radius:6px;
+  background:radial-gradient(var(--rule) .7px,transparent .7px);background-size:24px 24px;background-color:var(--paper)}
+/* give the tree page more room: pull it wider than the default content max */
+.content:has(#p-graph.active){max-width:none;padding-right:34px}
+
+/* mode switch (Explore / Build) */
+.mode-switch{display:inline-flex;border:1.5px solid var(--archive-ink);border-radius:6px;overflow:hidden;margin-right:4px}
+.mode-switch button{font-family:'Fraunces',serif;font-size:13px;padding:7px 14px;border:none;background:transparent;color:var(--archive-ink);cursor:pointer}
+.mode-switch button.on{background:var(--archive-ink);color:var(--archive-paper2)}
+
+/* node cards (foreignObject) */
+.tnode{width:100%;height:100%;border:1.5px solid var(--archive-rule-strong);border-radius:10px;background:var(--card,#fbf8f0);
+  display:flex;align-items:center;gap:10px;padding:8px 11px;box-shadow:0 6px 16px -10px rgba(32,28,21,.5);
+  transition:box-shadow .12s,border-color .12s,opacity .2s;position:relative}
+.tnode:hover{border-color:var(--archive-ink);box-shadow:0 10px 22px -10px rgba(32,28,21,.6)}
+.tnode.focus{border-color:var(--seal);border-width:2.5px}
+.tnode.dim{opacity:.3}
+.tnode .av{width:40px;height:40px;border-radius:50%;flex:none;background:#e7e2d2;color:var(--leaf);
+  display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:15px;overflow:hidden}
+.tnode .av img{width:100%;height:100%;object-fit:cover}
+.tnode.dec .av{filter:grayscale(.3)}
+.tnode .who{min-width:0}
+.tnode .tnm{font-family:'Fraunces',serif;font-weight:500;font-size:14.5px;line-height:1.15;color:var(--archive-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tnode .tdt{font-family:'Spline Sans Mono',monospace;font-size:10px;color:#6a6253;margin-top:2px}
+
+/* collapse handle */
+.tcoll{position:absolute;left:50%;transform:translateX(-50%);bottom:-11px;width:22px;height:22px;border-radius:50%;
+  background:var(--archive-paper2);border:1.5px solid var(--archive-rule-strong);color:var(--archive-ink);
+  font-family:'Fraunces',serif;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3}
+.tcoll:hover{border-color:var(--seal);color:var(--seal)}
+.tcoll .n{font-size:9px}
+
+/* add buttons (Build mode only) */
+.taddbtn{position:absolute;width:20px;height:20px;border-radius:50%;background:var(--leaf);color:#fff;border:none;
+  font-size:14px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:4;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+body.build-mode .tnode:hover .taddbtn{display:flex}
+.taddbtn:hover{background:#2f4635}
+.taddbtn.up{top:-11px;left:50%;transform:translateX(-50%)}
+.taddbtn.down{bottom:-11px;left:calc(50% + 16px)}
+.taddbtn.side{right:-11px;top:50%;transform:translateY(-50%)}
+
+/* minimap */
+.minimap{position:absolute;right:14px;bottom:14px;width:190px;height:130px;background:var(--archive-paper2);
+  border:1px solid var(--archive-rule-strong);border-radius:6px;box-shadow:0 8px 20px -10px rgba(0,0,0,.4);
+  overflow:hidden;cursor:pointer;z-index:5}
+.minimap svg{width:100%;height:100%}
+.mini-box{position:absolute;border:1.5px solid var(--seal);background:rgba(122,46,34,.08);pointer-events:none}
+
+/* floating legend */
+.lgd-float{position:absolute;left:14px;bottom:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;
+  background:rgba(250,246,236,.9);border:1px solid var(--archive-rule);border-radius:6px;padding:7px 12px;
+  font-family:'Newsreader',serif;font-size:12.5px;color:#6a6253;z-index:5;max-width:calc(100% - 230px)}
+.lgd-float i{display:inline-block;width:20px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
+
+/* inline add popover */
+.addpop{position:fixed;z-index:60;background:var(--archive-paper2);border:1px solid var(--archive-rule-strong);border-radius:8px;
+  box-shadow:0 20px 50px -20px rgba(0,0,0,.4);padding:14px;width:260px;display:none;font-family:'Newsreader',serif}
+.addpop.open{display:block}
+.addpop h4{font-family:'Fraunces',serif;font-size:14px;margin-bottom:10px}
+.addpop input{width:100%;font-family:'Newsreader',serif;font-size:14px;padding:8px 10px;border:1px solid var(--archive-rule-strong);border-radius:5px;margin-bottom:8px;background:#fff}
+.addpop .row{display:flex;gap:8px}
+.addpop button{font-family:'Fraunces',serif;font-size:13px;padding:8px 12px;border-radius:5px;cursor:pointer;border:1.5px solid var(--archive-ink)}
+.addpop .save{background:var(--archive-ink);color:var(--archive-paper2);flex:1}
+.addpop .cancel{background:transparent;color:var(--archive-ink)}
