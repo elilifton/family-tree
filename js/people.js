@@ -97,7 +97,16 @@ function relsFor(id){
       if(r.b===id)partners.push({p:byId(r.a),status:r.type.split('-')[1]});
     }
   });
-  return {parents,children,partners};
+  return {parents,children,partners,siblings:siblingsOf(id)};
+}
+// Siblings are COMPUTED, never stored: anyone who shares at least one parent.
+// (Half-siblings share one; full siblings share both — we show all who share any.)
+function siblingsOf(id){
+  const myParents=DB.rels.filter(r=>r.type==='parent'&&r.b===id).map(r=>r.a);
+  if(!myParents.length) return [];
+  const sibIds=new Set();
+  DB.rels.forEach(r=>{ if(r.type==='parent'&&myParents.includes(r.a)&&r.b!==id) sibIds.add(r.b); });
+  return [...sibIds].map(byId).filter(Boolean);
 }
 function renderPeople(){
   const q=document.getElementById('search').value.toLowerCase();
@@ -110,9 +119,10 @@ function renderPeople(){
     return;
   }
   area.innerHTML=`<div class="cards">${list.map(p=>{
-    const {parents,children,partners}=relsFor(p.id); const ls=lifespan(p); let rels='';
+    const {parents,children,partners,siblings}=relsFor(p.id); const ls=lifespan(p); let rels='';
     if(parents.length)rels+=`<div><b>Parents:</b> ${parents.map(x=>shortName(x)).join(', ')}</div>`;
     if(partners.length)rels+=`<div>${partners.map(pt=>`<span class="pill ${pt.status==='married'?'m':(pt.status==='divorced'||pt.status==='separated')?'d':''}">${pt.status}: ${shortName(pt.p)}</span>`).join('')}</div>`;
+    if(siblings.length)rels+=`<div><b>Siblings:</b> ${siblings.map(x=>shortName(x)).join(', ')}</div>`;
     if(children.length)rels+=`<div><b>Children:</b> ${children.map(x=>shortName(x)).join(', ')}</div>`;
     return `<div class="card"><div class="acts"><button class="ghost tiny" onclick="event.stopPropagation();openPerson('${p.id}')">Edit</button></div>
       <div class="card-head" style="cursor:pointer" onclick="openDetail('${p.id}')">
@@ -128,11 +138,12 @@ function renderPeople(){
 /* ---------- DETAIL VIEW ---------- */
 function openDetail(id){
   const p=byId(id); if(!p)return;
-  const {parents,children,partners}=relsFor(id);
+  const {parents,children,partners,siblings}=relsFor(id);
   const chip=(x,role)=>`<span class="rel-chip" onclick="openDetail('${x.id}')">${escapeHtml(shortName(x))} <span class="role">${role}</span></span>`;
   let relHtml='';
   if(parents.length) relHtml+=`<div class="detail-sec"><h4>Parents</h4><div class="rel-chips">${parents.map(x=>chip(x,'')).join('')}</div></div>`;
   if(partners.length) relHtml+=`<div class="detail-sec"><h4>Partners</h4><div class="rel-chips">${partners.map(pt=>chip(pt.p,pt.status)).join('')}</div></div>`;
+  if(siblings.length) relHtml+=`<div class="detail-sec"><h4>Siblings <span style="font-weight:400;text-transform:none;letter-spacing:0;font-style:italic">(shared parents)</span></h4><div class="rel-chips">${siblings.map(x=>chip(x,'')).join('')}</div></div>`;
   if(children.length) relHtml+=`<div class="detail-sec"><h4>Children</h4><div class="rel-chips">${children.map(x=>chip(x,'')).join('')}</div></div>`;
   const gallery=(p.gallery||[]);
   const galleryHtml=gallery.length?`<div class="detail-sec"><h4>Photos</h4><div class="gallery">${gallery.map(u=>`<img src="${escapeHtml(u)}" onerror="this.outerHTML='<div class=&quot;broken&quot;>image link broken</div>'" onclick="window.open('${escapeHtml(u)}','_blank')">`).join('')}</div></div>`:'';
@@ -170,17 +181,39 @@ function openDetail(id){
 let pendingNewPersonId=null;  // so Cancel on the edit can roll back an empty stub
 function addRelative(anchorId,role){
   const np={id:uid(),first:'',last:'',maiden:'',born:'',died:'',bplace:'',dplace:'',contact:'',notes:'',gender:'',photo:'',gallery:[]};
-  // sensible surname default: child/partner often share the anchor's last name
   const anchor=byId(anchorId);
+  // Suggest a likely surname (editable): a child usually takes the anchor's name;
+  // a partner often does too. It's only a default — the edit form can change it.
   if(role==='child'||role==='partner') np.last=anchor.last||'';
   DB.people.push(np);
   if(role==='parent')  DB.rels.push({id:uid(),type:'parent',a:np.id,b:anchorId});
-  if(role==='child')   DB.rels.push({id:uid(),type:'parent',a:anchorId,b:np.id});
+  if(role==='child'){
+    DB.rels.push({id:uid(),type:'parent',a:anchorId,b:np.id});
+    // Offer to add the anchor's current partner as the child's second parent.
+    offerSecondParent(anchorId, np.id);
+  }
   if(role==='partner') DB.rels.push({id:uid(),type:'partner-married',a:anchorId,b:np.id});
   pendingNewPersonId=np.id;
   touchDB();
   closeDetail();
   openPerson(np.id);
+}
+// If the anchor has exactly one CURRENT partner, ask whether they're also a
+// parent of this new child. Suggest, never auto-create — remarriages make blind
+// auto-linking wrong. If several current partners, ask which (simple prompt).
+function offerSecondParent(anchorId, childId){
+  const currents=DB.rels.filter(r=>r.type.startsWith('partner')&&isCurrent(r.type)&&(r.a===anchorId||r.b===anchorId))
+    .map(r=>r.a===anchorId?r.b:r.a).map(byId).filter(Boolean);
+  if(currents.length===0) return;
+  if(currents.length===1){
+    const other=currents[0];
+    if(confirm(`Is ${shortName(other)} also a parent of this child?\n\n(${shortName(byId(anchorId))} and ${shortName(other)} are partners. OK adds ${shortName(other)} as the second parent; Cancel leaves it as a single parent for now.)`)){
+      DB.rels.push({id:uid(),type:'parent',a:other.id,b:childId});
+    }
+  } else {
+    // multiple current partners — keep it simple, don't guess
+    toast('Added one parent. Add the other parent from the child\u2019s page if needed.');
+  }
 }
 function closeDetail(){ document.getElementById('detailScrim').classList.remove('open'); }
 function centerOnInTree(id){

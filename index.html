@@ -34,7 +34,6 @@
       <a id="nav-home" class="active" onclick="showTab('home')">Home</a>
       <a id="nav-graph" onclick="showTab('graph')">The Tree <span class="ct">view</span></a>
       <a id="nav-people" onclick="showTab('people')">People <span class="ct" id="navPeopleCt">0</span></a>
-      <a id="nav-rels" onclick="showTab('rels')">Relationships <span class="ct" id="navRelsCt">0</span></a>
     </nav>
     <div class="rail-io">
       <button class="tiny" onclick="doImport()">Import file</button>
@@ -67,13 +66,17 @@
   </section>
 
   <section id="p-people" class="panel">
-    <div class="sec-head">
-      <h2>People <span class="count" id="peopleCount">0</span></h2>
-      <button class="primary" onclick="openPerson()">+ Add person</button>
+    <div class="page-head">
+      <div>
+        <div class="page-eyebrow">The family</div>
+        <h2 class="page-title">People <span class="page-count" id="peopleCount">0</span></h2>
+      </div>
+      <button class="btn-arch" onclick="openPerson()">+ Add person</button>
     </div>
     <div class="toolbar">
       <input type="search" class="search" id="search" placeholder="Search by name, place, contact, notes…" oninput="renderPeople()">
-      <button class="tiny" onclick="toggleRelate()" id="relateBtn">How are two people related? ▾</button>
+      <button class="btn-arch ghost" onclick="toggleRelate()" id="relateBtn">How are two people related?</button>
+      <button class="btn-arch ghost" onclick="showTab('rels')">View all relationships →</button>
     </div>
     <div class="relate-box" id="relateBox" style="display:none">
       <div class="relate-row">
@@ -88,7 +91,13 @@
   </section>
 
   <section id="p-rels" class="panel">
-    <div class="sec-head"><h2>Relationships <span class="count" id="relCount">0</span></h2></div>
+    <div class="page-head">
+      <div>
+        <div class="page-eyebrow"><a onclick="showTab('people')" style="cursor:pointer;color:var(--seal);text-decoration:none">← Back to People</a></div>
+        <h2 class="page-title">All relationships <span class="page-count" id="relCount">0</span></h2>
+      </div>
+    </div>
+    <p class="page-intro">Every recorded link in the family. Most of the time you'll add these from a person's page — this is the full list, for reference and cleanup.</p>
     <div class="rel-form">
       <div class="row">
         <div><label for="rA">Person</label><select class="f" id="rA"></select></div>
@@ -111,7 +120,12 @@
   </section>
 
   <section id="p-graph" class="panel">
-    <div class="sec-head"><h2>Tree view</h2></div>
+    <div class="page-head">
+      <div>
+        <div class="page-eyebrow">Explore</div>
+        <h2 class="page-title">The family tree</h2>
+      </div>
+    </div>
     <div class="graph-bar">
       <label for="gFocus">Center on</label>
       <select class="f" id="gFocus" style="max-width:200px" onchange="renderGraph(true)"></select>

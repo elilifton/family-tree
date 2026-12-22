@@ -290,3 +290,65 @@ body{perspective:2200px;perspective-origin:50% 42%}
 .content{padding:28px 22px}
 .app-footer{margin-left:0;padding:22px}
 }
+
+/* ======================================================================
+   v7 — Archival restyle of the working pages (People, Relationships, Tree)
+   so they match the book shell. Serif headers, warm palette, retuned
+   accents away from the old leaf-green toward ink/seal.
+   ====================================================================== */
+
+/* page headers shared by all three pages */
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.page-eyebrow{font-family:'Fraunces',serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--seal);margin-bottom:6px}
+.page-title{font-family:'Fraunces',serif;font-weight:500;font-size:30px;line-height:1.05;letter-spacing:-.01em;color:var(--archive-ink);margin:0}
+.page-count{font-family:'Spline Sans Mono',monospace;font-size:14px;color:#6a6253;background:transparent;border:1px solid var(--archive-rule-strong);border-radius:20px;padding:1px 10px;vertical-align:middle;margin-left:6px}
+.page-intro{font-family:'Newsreader',serif;font-size:16px;color:#6a6253;max-width:60ch;margin:-6px 0 20px}
+
+/* archival buttons (replace green primary on these pages) */
+.btn-arch{font-family:'Fraunces',serif;font-size:14px;cursor:pointer;padding:10px 18px;border-radius:2px;border:1.5px solid var(--archive-ink);background:var(--archive-ink);color:var(--archive-paper2);transition:.15s}
+.btn-arch:hover{background:transparent;color:var(--archive-ink)}
+.btn-arch.ghost{background:transparent;color:var(--archive-ink)}
+.btn-arch.ghost:hover{background:var(--archive-ink);color:var(--archive-paper2)}
+
+/* retune the content area to the warm palette (overrides the old leaf tokens
+   locally inside .content, so the rest of the app is unaffected) */
+.content{
+  --leaf:#3f5b45;           /* deepen the green slightly toward the shell */
+  --leaf-soft:#e7e2d2;      /* warm the soft fills from minty to parchment */
+  --rust:#7a3324; --rust-soft:#f0e3da;
+}
+/* People cards: warmer paper + serif names */
+.content .card{background:var(--archive-paper2);border-color:var(--archive-rule-strong);border-radius:3px;box-shadow:0 10px 24px -20px rgba(34,29,20,.5)}
+.content .card .nm{font-family:'Fraunces',serif;color:var(--archive-ink)}
+.content .card .avatar-fallback{background:#e7e2d2;color:var(--seal);font-family:'Fraunces',serif}
+.content .card .meta{color:#6a6253}
+.content .card .meta .lbl{color:var(--archive-rule-strong)}
+.content .card .rels{border-top-color:var(--archive-rule)}
+.content .card .rels b{color:var(--archive-ink)}
+.content .pill{border-color:var(--archive-rule);color:#6a6253}
+.content .pill.m{background:#e7e2d2;color:var(--leaf)}
+.content .pill.d{background:var(--rust-soft);color:var(--rust)}
+.content .card .acts .ghost.tiny{font-family:'Fraunces',serif;color:var(--seal)}
+
+/* search field: warmer */
+.content .toolbar input[type=search]{border-color:var(--archive-rule-strong);background:var(--archive-paper2)}
+
+/* Relationships list: give rows substance + alternating warmth */
+.content .rel-form{background:var(--archive-paper2);border-color:var(--archive-rule-strong);border-radius:3px}
+.content .rel-item{background:var(--archive-paper2);border-color:var(--archive-rule);border-radius:3px;padding:12px 16px;font-family:'Newsreader',serif;font-size:16px}
+.content .rel-item .who{font-family:'Fraunces',serif;font-weight:500;color:var(--archive-ink)}
+.content .rel-item .verb{color:#6a6253}
+.content .rel-item .ghost.tiny{font-family:'Fraunces',serif;color:var(--seal)}
+.content .rel-form .primary,.content .rel-form .btn,.content .primary{background:var(--archive-ink);border-color:var(--archive-ink);color:var(--archive-paper2);font-family:'Fraunces',serif;border-radius:2px}
+.content .rel-form .primary:hover,.content .primary:hover{background:transparent;color:var(--archive-ink)}
+
+/* Tree toolbar: make the control bar feel intentional */
+.content .graph-bar{background:var(--archive-paper2);border:1px solid var(--archive-rule-strong);border-radius:3px;padding:12px 14px}
+.content .graph-bar label{font-family:'Fraunces',serif;color:#6a6253}
+.content .graph-wrap{border-color:var(--archive-rule-strong);border-radius:3px}
+.content .lgd{font-family:'Newsreader',serif;color:#6a6253}
+.content .graph-bar .tiny,.content .zoomctl button{font-family:'Fraunces',serif}
+
+/* section-level empty states warmer */
+.content .empty{border-color:var(--archive-rule-strong);color:#6a6253;font-family:'Newsreader',serif}
+.content .empty h3{font-family:'Fraunces',serif;color:var(--archive-ink)}
