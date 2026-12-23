@@ -1,4 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,ital,wght@9..144,0,400;9..144,0,500;9..144,0,600;9..144,1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Inter:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap');
+/* Web fonts are loaded non-blocking from index.html's <head> (preconnect +
+   media=print swap). They are NOT @import-ed here, because a CSS @import blocks
+   the whole page on a slow Google Fonts response. Every font-family below has a
+   system fallback, so text shows instantly and swaps when the web font loads. */
 
 :root{
   --paper:#f6f3ec; --paper-2:#fffdf8; --ink:#23211c; --ink-soft:#5c574c;

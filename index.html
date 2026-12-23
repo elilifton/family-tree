@@ -7,6 +7,13 @@
 <!-- Favicon: a small serif monogram in a ring, drawn inline so there's no 404
      and no extra file. The letter is swapped to match the family name. -->
 <link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f4efe4'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23201c15' stroke-width='1.6'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='Georgia,serif' font-size='15' font-weight='600' fill='%23201c15'%3EF%3C/text%3E%3C/svg%3E">
+<!-- Fonts: preconnect + non-blocking load so a slow Google Fonts response can
+     never hold up the page. The page renders immediately in system fonts and
+     swaps to the web fonts when they arrive (font-display:swap). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,ital,wght@9..144,0,400;9..144,0,500;9..144,0,600;9..144,1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Inter:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,ital,wght@9..144,0,400;9..144,0,500;9..144,0,600;9..144,1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Inter:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap"></noscript>
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
