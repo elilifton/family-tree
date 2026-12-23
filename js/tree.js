@@ -131,6 +131,22 @@ function renderGraph(resetView){
   const focus=focusSel.value, dir=document.getElementById('gDir').value, includePast=document.getElementById('gPast').checked;
   const svg=document.getElementById('svg');
 
+  /* Orientation + layout-space box dimensions.
+     The engine always packs along layout-x (the "sibling" axis) and stacks
+     generations along layout-y. In the left-to-right view the final picture is
+     rotated 90°, so the sibling axis ends up VERTICAL on screen and the
+     generation axis HORIZONTAL. For packing to be tight and correct in both
+     views, a node's size ALONG EACH LAYOUT AXIS must match the screen dimension
+     that axis maps to:
+        BX = size along layout-x (sibling axis)  -> screen height NH in LR, width NW in TD
+        BY = size along layout-y (generation axis)-> screen width NW in LR, height NH in TD
+     After the rotation the on-screen card is always NW×NH. */
+  const LR = (ORIENT==='lr');
+  const BX = LR ? NH : NW;    // sibling-axis box extent in layout space
+  const BY = LR ? NW : NH;    // generation-axis box extent in layout space
+  // keep the orientation button label in sync even on a plain re-render
+  const _ob=document.getElementById('orientBtn'); if(_ob) _ob.innerHTML = LR ? '➡ Left-to-right' : '⬇ Top-down';
+
   if(!focus){
     svg.setAttribute('width',460);svg.setAttribute('height',120);
     svg.innerHTML=`<text x="20" y="60" font-family="Inter" font-size="14" fill="#5c574c">Add people and relationships, then choose someone to center on.</text>`;
@@ -203,7 +219,7 @@ function renderGraph(resetView){
   });
 
   /* ----- Width of a unit ----- */
-  const unitWidth=u=> u.members.length===2 ? NW*2+COUPLE_GAP : NW;
+  const unitWidth=u=> u.members.length===2 ? BX*2+COUPLE_GAP : BX;
 
   /* ----- Tidy-tree positioning -----
      Naive per-row packing put children nowhere near their parents, so
@@ -213,12 +229,10 @@ function renderGraph(resetView){
      each parent centers over the span of its children, and we track the
      rightmost x used per level to prevent subtrees from overlapping. */
   const levelsSorted=Object.keys(rows).map(Number).sort((a,b)=>a-b);
-  // Generation pitch: in the left-to-right view the generation axis is
-  // horizontal, so successive generations must clear the box WIDTH (NW), not
-  // its height. Using NH there would let adjacent generations overlap once the
-  // layout is rotated. The sibling axis (packed in NW units below) is displayed
-  // vertically in LR, where NW spacing is generous, so no overlap there.
-  const GENPITCH = (ORIENT==='lr' ? NW : NH) + GEN_GAP;
+  // Generation pitch = generation-axis box extent + the inter-generation gap.
+  // BY is NW in LR (generations run horizontally, must clear the card width) and
+  // NH in TD (generations stack, clear the card height).
+  const GENPITCH = BY + GEN_GAP;
   const rowY={}; levelsSorted.forEach((L,i)=>rowY[L]=PAD+i*GENPITCH);
 
   // index: person -> their unit, and give each unit an id + level
@@ -374,7 +388,7 @@ function renderGraph(resetView){
   // commit member positions and compute extent
   let maxRight=0, minLeft=Infinity;
   levelsSorted.forEach(L=> rows[L].forEach(u=>{
-    u.members.forEach((m,idx)=>{ pos[m]={x:u.x+idx*(NW+COUPLE_GAP),y:u.y}; });
+    u.members.forEach((m,idx)=>{ pos[m]={x:u.x+idx*(BX+COUPLE_GAP),y:u.y}; });
     maxRight=Math.max(maxRight,u.x+unitWidth(u));
     minLeft=Math.min(minLeft,u.x);
   }));
@@ -390,7 +404,7 @@ function renderGraph(resetView){
      correct trade for never overlapping. Runs on final per-person positions,
      so it catches overlaps from any layout path (remarriages, ex-arcs, etc.). */
   (function resolveCollisions(){
-    const GAP=14;                 // min horizontal gap between boxes
+    const GAP=14;                 // min gap between boxes along the sibling axis
     const byRow={};
     Object.keys(pos).forEach(id=>{ const y=Math.round(pos[id].y); (byRow[y]||(byRow[y]=[])).push(id); });
     let newMax=0;
@@ -398,11 +412,11 @@ function renderGraph(resetView){
       const row=byRow[y].sort((a,b)=>pos[a].x-pos[b].x);
       for(let i=1;i<row.length;i++){
         const prev=row[i-1], cur=row[i];
-        const minX=pos[prev].x+NW+GAP;
-        if(pos[cur].x<minX) pos[cur].x=minX;    // push right just enough
+        const minX=pos[prev].x+BX+GAP;          // BX = sibling-axis box extent
+        if(pos[cur].x<minX) pos[cur].x=minX;    // push along the axis just enough
       }
       const last=row[row.length-1];
-      newMax=Math.max(newMax,pos[last].x+NW);
+      newMax=Math.max(newMax,pos[last].x+BX);
     });
     maxRight=Math.max(maxRight,newMax);
   })();
@@ -415,28 +429,33 @@ function renderGraph(resetView){
      stays upright) by transforming each node's CENTER, then re-placing the
      box around it. Every path segment is built from transformed endpoints,
      so horizontal layout segments become vertical on screen and vice versa —
-     which is exactly what a rotated tree needs. */
-  const LR = (ORIENT==='lr');
+     which is exactly what a rotated tree needs. (LR, BX, BY defined above.)
+     A node's layout box is [x,x+BX] x [y,y+BY]; its layout center is
+     (x+BX/2, y+BY/2), which T maps to the correct on-screen center. */
   // transform a layout point -> screen point
   const T = (px,py)=> LR ? {x:py, y:px} : {x:px, y:py};
-  // screen top-left of a node whose layout top-left is (x,y)
-  const nodeXY = id=>{ const c=T(pos[id].x+NW/2, pos[id].y+NH/2); return {x:c.x-NW/2, y:c.y-NH/2}; };
+  // layout-space center of a node
+  const cxOf = id=> pos[id].x + BX/2;
+  const cyOf = id=> pos[id].y + BY/2;
+  // screen top-left of a node (card is always NW x NH on screen)
+  const nodeXY = id=>{ const c=T(cxOf(id), cyOf(id)); return {x:c.x-NW/2, y:c.y-NH/2}; };
   // a segment "M ax ay L bx by" from two LAYOUT points
   const seg = (ax,ay,bx,by)=>{ const A=T(ax,ay), B=T(bx,by); return `M${A.x} ${A.y} L ${B.x} ${B.y}`; };
   // place a label given a LAYOUT anchor
   const lblAt = (px,py)=>{ const P=T(px,py); return P; };
 
-  const unitCenterX=(p1,p2)=> p2!==undefined ? (pos[p1].x+NW/2 + pos[p2].x+NW/2)/2 : pos[p1].x+NW/2;
+  const unitCenterX=(p1,p2)=> p2!==undefined ? (cxOf(p1) + cxOf(p2))/2 : cxOf(p1);
 
   let bonds='', lineage='', nodes='', collCtrls='';
 
   // partner bonds + descent buses, iterate the units we built
   levelsSorted.forEach(L=>{
     rows[L].forEach(u=>{
-      // bond line for couples
+      // bond line for couples: connect the two partners' inner edges along the
+      // sibling axis (layout-x), at their shared generation-axis center.
       if(u.members.length===2){
         const [a,b]=u.members;
-        const x1=Math.min(pos[a].x,pos[b].x)+NW, x2=Math.max(pos[a].x,pos[b].x), y=pos[a].y+NH/2;
+        const x1=Math.min(pos[a].x,pos[b].x)+BX, x2=Math.max(pos[a].x,pos[b].x), y=cyOf(a);
         bonds+=`<path class="bond ${u.current?'current':'past'}" d="${seg(x1,y,x2,y)}"/>`;
         const lbl=[u.current?'':u.status, u.year?(u.current?'m. '+u.year:u.year):''].filter(Boolean).join(' · ');
         if(lbl){ const LP=lblAt((x1+x2)/2, y-5); bonds+=`<text class="bondlabel" x="${LP.x}" y="${LP.y}">${escapeHtml(lbl)}</text>`; }
@@ -452,22 +471,22 @@ function renderGraph(resetView){
         const groups={};
         kids.forEach(c=>{
           const par=parentsOf(c).filter(p=>pos[p]);
-          // anchor x = midpoint of this child's positioned parents
-          const xs=par.map(p=>pos[p].x+NW/2);
-          const anchorX = xs.length? (Math.min(...xs)+Math.max(...xs))/2 : pos[p1].x+NW/2;
+          // sibling-axis anchor = midpoint of this child's positioned parents
+          const xs=par.map(p=>cxOf(p));
+          const anchorX = xs.length? (Math.min(...xs)+Math.max(...xs))/2 : cxOf(p1);
           const key=anchorX.toFixed(1);
           (groups[key]||=[]).push(c);
         });
-        const startY=pos[p1].y+NH;
+        const startY=pos[p1].y+BY;        // generation-axis bottom edge of the couple
         const barY=startY+BUS_DROP;
         Object.keys(groups).forEach(key=>{
           const cx=+key, grp=groups[key];
-          const cpts=grp.map(c=>pos[c].x+NW/2);
+          const cpts=grp.map(c=>cxOf(c));
           const minX=Math.min(...cpts), maxX=Math.max(...cpts);
-          // stem down from couple, cross-bar across kids, drop to each child
+          // stem out from couple, cross-bar across kids, branch to each child
           lineage+=`<path class="lineage" d="${seg(cx,startY,cx,barY)}"/>`;
           lineage+=`<path class="lineage" d="${seg(Math.min(minX,cx),barY,Math.max(maxX,cx),barY)}"/>`;
-          grp.forEach(c=>{ const ccx=pos[c].x+NW/2; lineage+=`<path class="lineage" d="${seg(ccx,barY,ccx,pos[c].y)}"/>`; });
+          grp.forEach(c=>{ const ccx=cxOf(c); lineage+=`<path class="lineage" d="${seg(ccx,barY,ccx,pos[c].y)}"/>`; });
         });
       }
       // Collapse toggle ON THE DESCENT LINE (not the person). Folds the whole
@@ -476,8 +495,8 @@ function renderGraph(resetView){
         const busKey=u.members.slice().sort().join('|');
         const realKids = DB.people.some(pe=>{ const pr=parentsOf(pe.id); return u.members.some(mm=>pr.includes(mm)); });
         if(realKids){
-          const cxBus = u.members.length===2 ? unitCenterX(p1,p2) : pos[p1].x+NW/2;
-          const yBus = pos[p1].y+NH+2;
+          const cxBus = u.members.length===2 ? unitCenterX(p1,p2) : cxOf(p1);
+          const yBus = pos[p1].y+BY+2;
           const folded = collapsedBus.has(busKey);
           const inner = folded ? ('<span class="n">+'+countBranch(u)+'</span>') : '&#8211;';
           const CB=T(cxBus, yBus+11);   // transform the control's center
@@ -496,8 +515,7 @@ function renderGraph(resetView){
   extraLinks.forEach(lk=>{
     if(!pos[lk.from]||!pos[lk.to])return;
     const key=[lk.from,lk.to].sort().join('|'); if(arcSeen.has(key))return; arcSeen.add(key);
-    const a=pos[lk.from], b=pos[lk.to];
-    const ax=a.x+NW/2, bx=b.x+NW/2, y=a.y+NH;            // start at bottom edge
+    const ax=cxOf(lk.from), bx=cxOf(lk.to), y=pos[lk.from].y+BY;   // generation-axis edge
     const dip=Math.min(BUS_DROP-6, 18);
     const my=y+dip, midx=(ax+bx)/2;
     const cls=lk.current?'current':'past';

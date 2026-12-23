@@ -34,6 +34,7 @@
       <a id="nav-home" class="active" onclick="showTab('home')">Home</a>
       <a id="nav-graph" onclick="showTab('graph')">The Tree <span class="ct">view</span></a>
       <a id="nav-people" onclick="showTab('people')">People <span class="ct" id="navPeopleCt">0</span></a>
+      <a id="nav-memories" onclick="showTab('memories')">Memories <span class="ct" id="navMemCt">0</span></a>
     </nav>
     <div class="rail-io">
       <button class="tiny" onclick="doImport()">Import file</button>
@@ -117,6 +118,18 @@
       <div class="hint" id="relHint"></div>
     </div>
     <div class="rel-list" id="relList"></div>
+  </section>
+
+  <section id="p-memories" class="panel">
+    <div class="page-head">
+      <div>
+        <div class="page-eyebrow">The family album</div>
+        <h2 class="page-title">Memories <span class="page-count" id="memCount">0</span></h2>
+      </div>
+      <button class="btn-arch" onclick="openMemory()">+ Add memory</button>
+    </div>
+    <p class="page-intro">Photographs and the moments behind them. Tag the people in each one, add a date, and it will surface on its anniversary in “On this day”.</p>
+    <div id="memArea"></div>
   </section>
 
   <section id="p-graph" class="panel">
@@ -308,6 +321,7 @@
 <script src="js/util.js"></script>
 <script src="js/data.js"></script>
 <script src="js/people.js"></script>
+<script src="js/memories.js"></script>
 <script src="js/relationships.js"></script>
 <script src="js/kinship.js"></script>
 <script src="js/print.js"></script>

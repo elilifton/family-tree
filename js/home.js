@@ -59,6 +59,10 @@ function renderOnThisDay(){
       if(a&&b) events.push({pair:[a,b],type:'Marriage',verb:'were married',place:'',year:dt.y});
     }
   });
+  // memories (family album) whose date lands on today
+  (typeof memoriesOnDay==='function'?memoriesOnDay(today):[]).forEach(({mem,dt})=>{
+    events.push({memory:mem,type:'Memory',year:dt.y});
+  });
 
   if(events.length===0){
     list.innerHTML=`<div class="otd-empty">No recorded family events fall on today's date — yet. As you add birthdays and anniversaries, they'll appear here.</div>`;
@@ -68,6 +72,16 @@ function renderOnThisDay(){
   events.sort((x,y)=>(x.year||9999)-(y.year||9999));
   list.innerHTML=events.map(e=>{
     let av, nameHTML;
+    if(e.memory){
+      const m=e.memory;
+      av=m.photo?`<img src="${m.photo}" alt="">`:'❦';
+      const who=(m.tagged||[]).map(id=>shortName(byId(id))).filter(Boolean);
+      const whoLbl=who.length?(' · '+who.slice(0,3).join(', ')+(who.length>3?` +${who.length-3}`:'')):'';
+      nameHTML=`<b>${escapeHtml(m.title||'A family memory')}</b>${escapeHtml(whoLbl)}`;
+      const ago=yearsAgo(e.year);
+      const small=[m.desc||'', ago].filter(Boolean).join(' · ');
+      return `<div class="otd" onclick="showTab('memories')" style="cursor:pointer"><div class="av">${av}</div><div class="what">${nameHTML}<small>${escapeHtml(small)}</small></div><span class="tag">Memory</span></div>`;
+    }
     if(e.pair){
       const [a,b]=e.pair;
       av=(initials(a)[0]||'')+'&'+(initials(b)[0]||'');

@@ -1,5 +1,5 @@
 /* Data model, data-safety (autosave/restore/undo), import/export, tabs. */
-let DB = { version:1, people:[], rels:[] };
+let DB = { version:1, people:[], rels:[], memories:[] };
 const uid = () => Math.random().toString(36).slice(2,9);
 const LS_KEY='familyRecords.autosave.v1';
 let dirtySinceExport=false;    // changed since last Export to a file?
@@ -46,6 +46,8 @@ function timeAgo(ts){
 // Ensure older/imported data has the fields newer code expects.
 function normalizeDB(){
   DB.people.forEach(p=>{ if(p.gender===undefined)p.gender=''; if(!Array.isArray(p.gallery))p.gallery=p.gallery?[p.gallery]:[]; });
+  if(!Array.isArray(DB.memories)) DB.memories=[];
+  DB.memories.forEach(m=>{ if(!Array.isArray(m.tagged))m.tagged=[]; if(m.title===undefined)m.title=''; if(m.desc===undefined)m.desc=''; if(m.date===undefined)m.date=''; });
 }
 /* ---------- persistence (file) ---------- */
 function doExport(){
@@ -80,24 +82,27 @@ window.addEventListener('beforeunload',e=>{
 /* ---------- tabs ---------- */
 function showTab(t){
   // panels present in the DOM
-  ['home','people','rels','graph'].forEach(x=>{
+  ['home','people','rels','graph','memories'].forEach(x=>{
     const panel=document.getElementById('p-'+x);
     if(panel) panel.classList.toggle('active',x===t);
   });
-  // rail nav active state (ids: nav-home, nav-graph, nav-people, nav-rels)
-  const navMap={home:'nav-home',graph:'nav-graph',people:'nav-people',rels:'nav-rels'};
+  // rail nav active state (ids: nav-home, nav-graph, nav-people, nav-rels, nav-memories)
+  const navMap={home:'nav-home',graph:'nav-graph',people:'nav-people',rels:'nav-rels',memories:'nav-memories'};
   Object.values(navMap).forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.remove('active'); });
   const active=document.getElementById(navMap[t]); if(active) active.classList.add('active');
   if(t==='rels')renderRels();
   if(t==='graph')renderGraph(true);
   if(t==='home')renderHome();
+  if(t==='memories')renderMemories();
 }
 function renderAll(){
   renderPeople();
   // keep rail counts in sync
   const pc=document.getElementById('navPeopleCt'); if(pc) pc.textContent=DB.people.length;
   const rc=document.getElementById('navRelsCt'); if(rc) rc.textContent=DB.rels.length;
+  const mc=document.getElementById('navMemCt'); if(mc) mc.textContent=(DB.memories||[]).length;
   if(document.getElementById('p-home') && document.getElementById('p-home').classList.contains('active')) renderHome();
   if(document.getElementById('p-rels').classList.contains('active'))renderRels();
   if(document.getElementById('p-graph').classList.contains('active'))renderGraph(true);
+  const pm=document.getElementById('p-memories'); if(pm && pm.classList.contains('active'))renderMemories();
 }
