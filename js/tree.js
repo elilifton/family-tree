@@ -563,17 +563,30 @@ function renderGraph(resetView){
     const p=byId(id); const {x,y}=nodeXY(id); const isF=id===focus;
     const dim = traceSet ? !traceSet.has(id) : false;
     const dec = !!p.died;
-    const av = p.photo
+    const hasPhoto = !!p.photo;
+    const av = hasPhoto
       ? `<span class="av"><img src="${escapeHtml(p.photo)}" alt=""></span>`
       : `<span class="av">${escapeHtml(initials(p))}</span>`;
+    // Extra detail shown only at the zoomed-in tier (semantic zoom). Dates line
+    // + birth/death places. Kept in the DOM always; CSS reveals it by zoom.
+    const dates = escapeHtml(lifespan(p)||'');
+    const placeBits=[p.bplace?'b. '+p.bplace:'', p.dplace?(p.died?'d. ':'res. ')+p.dplace:''].filter(Boolean).join(' · ');
+    const place = escapeHtml(placeBits);
     const addBtns =
       `<button class="taddbtn up" title="Add parent" onclick="event.stopPropagation();treeAddPop(event,'${id}','parent')">+</button>`+
       `<button class="taddbtn down" title="Add child" onclick="event.stopPropagation();treeAddPop(event,'${id}','child')">+</button>`+
       `<button class="taddbtn side" title="Add partner" onclick="event.stopPropagation();treeAddPop(event,'${id}','partner')">+</button>`;
+    const cls=['tnode', isF?'focus':'', dim?'dim':'', dec?'dec':'', hasPhoto?'has-photo':'no-photo', dec?'is-dead':'is-living'].filter(Boolean).join(' ');
     nodes+=`<foreignObject x="${x}" y="${y}" width="${NW}" height="${NH}" style="overflow:visible">`+
-      `<div xmlns="http://www.w3.org/1999/xhtml" class="tnode${isF?' focus':''}${dim?' dim':''}${dec?' dec':''}" `+
-      `onclick="nodeClick('${id}')">`+
-        `${av}<div class="who"><div class="tnm">${escapeHtml(shortName(p))}</div><div class="tdt">${escapeHtml(lifespan(p)||'')}</div></div>`+
+      `<div xmlns="http://www.w3.org/1999/xhtml" class="${cls}" `+
+      `onclick="nodeClick('${id}')" onmouseenter="treeHover(event,'${id}')" onmouseleave="treeHoverOut()">`+
+        `<span class="life-dot" title="${dec?'deceased':'living'}"></span>`+
+        `${av}`+
+        `<div class="who">`+
+          `<div class="tnm">${escapeHtml(shortName(p))}</div>`+
+          `<div class="tdt">${dates}</div>`+
+          `${place?`<div class="tplace">${place}</div>`:''}`+
+        `</div>`+
         `${addBtns}`+
       `</div></foreignObject>`;
   });
@@ -612,6 +625,64 @@ function recenter(id){
   collapsed.delete(id);                       // expand a node when you navigate to it
   document.getElementById('gFocus').value=id; renderGraph(true);
 }
+
+/* ---------- hover preview card ---------- */
+let _hoverT=null;
+function treeHover(ev,id){
+  clearTimeout(_hoverT);
+  const p=byId(id); if(!p) return;
+  let card=document.getElementById('treeHoverCard');
+  if(!card){ card=document.createElement('div'); card.id='treeHoverCard'; card.className='tree-hover'; document.body.appendChild(card);
+    // keep it alive while the pointer is over the card itself
+    card.addEventListener('mouseenter',()=>clearTimeout(_hoverT));
+    card.addEventListener('mouseleave',treeHoverOut);
+  }
+  const av=p.photo?`<div class="th-photo"><img src="${escapeHtml(p.photo)}" alt=""></div>`:`<div class="th-photo th-initials">${escapeHtml(initials(p))}</div>`;
+  const dates=escapeHtml(lifespan(p)||'');
+  const status=p.died?'<span class="th-status dead">Deceased</span>':'<span class="th-status living">Living</span>';
+  const places=[p.bplace?'Born '+p.bplace:'', p.dplace?(p.died?'Died '+p.dplace:'Lives '+p.dplace):''].filter(Boolean);
+  card.innerHTML=`${av}<div class="th-body">`+
+    `<div class="th-name">${escapeHtml(fullName(p))}</div>`+
+    `<div class="th-dates">${dates||'—'} ${status}</div>`+
+    places.map(x=>`<div class="th-place">${escapeHtml(x)}</div>`).join('')+
+    `</div>`;
+  card.style.display='flex';
+  positionHoverCard(ev);
+}
+function positionHoverCard(ev){
+  const card=document.getElementById('treeHoverCard'); if(!card) return;
+  const pad=14, cw=card.offsetWidth||260, chh=card.offsetHeight||120;
+  let x=ev.clientX+pad, y=ev.clientY+pad;
+  if(x+cw>window.innerWidth-8) x=ev.clientX-cw-pad;
+  if(y+chh>window.innerHeight-8) y=ev.clientY-chh-pad;
+  card.style.left=Math.max(8,x)+'px'; card.style.top=Math.max(8,y)+'px';
+}
+function treeHoverOut(){
+  _hoverT=setTimeout(()=>{ const c=document.getElementById('treeHoverCard'); if(c) c.style.display='none'; }, 120);
+}
+/* ---------- focus mode ---------- */
+// When on, show only the centered person + a tight range of generations and
+// auto-fit. Remembers the prior slider values so turning it off restores them.
+let focusMode=false;
+let _preFocus=null;
+function toggleFocusMode(){
+  const up=document.getElementById('gUp'), down=document.getElementById('gDown');
+  const upVal=document.getElementById('upVal'), downVal=document.getElementById('downVal');
+  focusMode=!focusMode;
+  const btn=document.getElementById('focusBtn');
+  if(focusMode){
+    _preFocus={up:up.value, down:down.value};
+    // default focused range: the person, their parents, and their children
+    up.value=1; down.value=1;
+    upVal.textContent='1'; downVal.textContent='1';
+    if(btn){ btn.classList.add('on'); btn.textContent='◉ Focused'; }
+  }else{
+    if(_preFocus){ up.value=_preFocus.up; down.value=_preFocus.down;
+      upVal.textContent=up.value==8?'all':up.value; downVal.textContent=down.value==8?'all':down.value; }
+    if(btn){ btn.classList.remove('on'); btn.textContent='◎ Focus'; }
+  }
+  renderGraph(true);
+}
 function onModeChange(){
   const dir=document.getElementById('gDir').value;
   // The parent-line filter only makes sense when ancestors are shown.
@@ -645,6 +716,8 @@ let TREE_POS={}, TREE_WH={W:100,H:100};
 // minimum zoom = the scale that fits the whole tree, so you can't zoom out
 // into empty space past the tree. Recomputed on fit.
 let MIN_SCALE=0.25;
+// semantic-zoom threshold: at/above this scale, cards show dates + places
+const SEMANTIC_ZOOM_IN=0.72;
 function wrapSize(){ const w=document.getElementById('graphWrap'); return {cw:w.clientWidth,ch:w.clientHeight}; }
 function fitScale(){
   const {cw,ch}=wrapSize(); if(cw<10) return 0.25;
@@ -659,6 +732,14 @@ function applyView(animate){
   vp.style.transition = animate ? 'transform .4s cubic-bezier(.4,.0,.2,1)' : 'none';
   vp.style.transform=`translate(${view.tx}px,${view.ty}px) scale(${view.scale})`;
   const zl=document.getElementById('zoomLvl'); if(zl) zl.textContent=Math.round(view.scale*100)+'%';
+  // Semantic zoom: below the threshold show the compact card (photo + name);
+  // at/above it reveal dates + places. Class lives on the wrap so CSS can switch
+  // every node at once without re-rendering on each zoom tick.
+  const wrap=document.getElementById('graphWrap');
+  if(wrap){ const detailed = view.scale >= SEMANTIC_ZOOM_IN;
+    wrap.classList.toggle('zoom-detail', detailed);
+    wrap.classList.toggle('zoom-compact', !detailed);
+  }
   updateMiniBox();
 }
 function zoomBy(dir){ zoomAt(dir>0?1.2:1/1.2, true); }   // button = animate

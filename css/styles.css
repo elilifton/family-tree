@@ -516,3 +516,50 @@ body.build-mode .tnode:hover .taddbtn{display:flex}
 .mem-story-row:hover{border-color:var(--line-strong)}
 .mem-story-row b{display:block;font-family:'Fraunces',serif;font-size:13px;color:var(--archive-ink)}
 .mem-story-row span{display:block;font-size:12px;color:var(--ink-soft);margin-top:2px}
+
+/* ===== v12: semantic zoom, photo-forward nodes, living/deceased, hover card, focus ===== */
+
+/* --- node card base (refines v8) --- */
+.tnode{gap:11px}
+.tnode .av{width:56px;height:56px;font-size:17px}        /* photo-forward: larger */
+.tnode.no-photo .av{width:44px;height:44px;font-size:15px;background:#ece7d8}
+.tnode .who{display:flex;flex-direction:column;justify-content:center}
+.tnode .tplace{font-family:'Spline Sans Mono',monospace;font-size:9.5px;color:#8a8270;margin-top:2px;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+
+/* --- semantic zoom: compact hides the detail lines, detailed reveals them --- */
+.graph-wrap.zoom-compact .tnode .tdt,
+.graph-wrap.zoom-compact .tnode .tplace{display:none}
+.graph-wrap.zoom-compact .tnode .tnm{-webkit-line-clamp:2}
+/* in compact mode, let the name sit larger/centered since it's the only text */
+.graph-wrap.zoom-compact .tnode .tnm{font-size:15px}
+.graph-wrap.zoom-detail .tnode{align-items:flex-start;padding-top:9px;height:auto;min-height:100%}
+.graph-wrap.zoom-detail .tnode .tnm{-webkit-line-clamp:2}
+
+/* --- living vs deceased (at-a-glance) --- */
+.life-dot{position:absolute;top:8px;right:10px;width:8px;height:8px;border-radius:50%;flex:none}
+.tnode.is-living .life-dot{background:var(--leaf);box-shadow:0 0 0 2px var(--leaf-soft)}
+.tnode.is-dead .life-dot{background:transparent;border:1.5px solid #9c9385}
+/* deceased cards: softer paper, a thin left mourning rule, gentle desaturation */
+.tnode.is-dead{background:#f3efe4;border-color:#c3b9a2}
+.tnode.is-dead .av img{filter:grayscale(.55) contrast(.96)}
+.tnode.is-dead .tnm{color:#4a443a}
+.tnode.is-living{background:var(--card,#fbf8f0)}
+
+/* --- hover preview card --- */
+.tree-hover{position:fixed;z-index:300;display:none;gap:13px;max-width:300px;
+  background:var(--archive-paper2);border:1px solid var(--line-strong);border-radius:8px;padding:13px 15px;
+  box-shadow:0 14px 40px rgba(32,28,21,.26);pointer-events:auto}
+.tree-hover .th-photo{flex:none;width:64px;height:64px;border-radius:6px;overflow:hidden;background:var(--archive-paper)}
+.tree-hover .th-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.tree-hover .th-initials{display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:22px;color:var(--leaf)}
+.tree-hover .th-body{min-width:0}
+.tree-hover .th-name{font-family:'Fraunces',serif;font-weight:500;font-size:16px;color:var(--archive-ink);line-height:1.15}
+.tree-hover .th-dates{font-family:'Spline Sans Mono',monospace;font-size:11px;color:var(--ink-soft);margin:4px 0 6px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.tree-hover .th-status{font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;padding:1px 7px;border-radius:20px}
+.tree-hover .th-status.living{background:var(--leaf-soft);color:var(--leaf)}
+.tree-hover .th-status.dead{background:#ece4d6;color:#8a8270}
+.tree-hover .th-place{font-size:12px;color:var(--ink-soft);line-height:1.4}
+
+/* --- focus button active --- */
+#focusBtn.on{background:var(--seal);border-color:var(--seal);color:#fff}
