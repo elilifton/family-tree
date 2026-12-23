@@ -671,3 +671,27 @@ body.build-mode .tnode:hover .taddbtn{display:flex}
 .pm:has(input:checked){border-color:var(--seal);background:var(--leaf-soft)}
 .print-estimate{margin-top:14px;padding:11px 13px;background:var(--archive-paper);border:1px solid var(--line);border-radius:6px;font-size:13px;line-height:1.5;color:var(--ink-soft)}
 .print-estimate b{color:var(--ink)}
+
+/* ===== v16: edit relationships from the detail view ===== */
+.rels-block-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.rels-block-title{font-family:'Spline Sans Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin:0}
+.rels-block-head .tiny.on{background:var(--seal);border-color:var(--seal);color:#fff}
+.rels-block.is-editing{background:var(--archive-paper);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:6px}
+.rel-chip.editing{display:inline-flex;align-items:center;gap:6px;background:var(--archive-paper2);border:1px solid var(--line);cursor:default}
+.rel-chip.editing .rc-name{cursor:pointer}
+.rel-chip.editing .rc-name:hover{color:var(--seal)}
+.rel-chip.editing.partner{gap:5px;flex-wrap:nowrap;width:auto;display:inline-flex}
+.rc-x{border:none;background:none;color:var(--ink-soft);font-size:16px;line-height:1;cursor:pointer;padding:0 2px}
+.rc-x:hover{color:var(--seal)}
+.rc-status{font-size:11px;padding:1px 4px;border:1px solid var(--line);border-radius:4px;background:#fff;font-family:inherit}
+.rc-year{width:52px;font-size:11px;padding:1px 5px;border:1px solid var(--line);border-radius:4px;font-family:'Spline Sans Mono',monospace}
+.rc-empty{color:var(--ink-soft);font-style:italic;font-size:12px;align-self:center}
+.rc-link{margin-left:2px}
+/* link-existing picker */
+.link-results{margin-top:12px;max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:6px}
+.link-row{display:flex;align-items:center;gap:10px;padding:8px 11px;cursor:pointer;border-bottom:1px solid var(--line)}
+.link-row:last-child{border-bottom:none}
+.link-row:hover{background:var(--leaf-soft)}
+.lr-txt{display:flex;flex-direction:column;min-width:0}
+.lr-txt b{font-size:13px;color:var(--archive-ink);font-weight:500}
+.lr-txt small{font-size:11px;color:var(--ink-soft);font-family:'Spline Sans Mono',monospace}
