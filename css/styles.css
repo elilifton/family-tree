@@ -595,3 +595,28 @@ body.build-mode .tnode:hover .taddbtn{display:flex}
 .save-state.is-error .save-dot{background:var(--seal)}
 .save-state.is-error{color:var(--seal);white-space:normal}
 .rail-io .tiny{width:100%;text-align:center}
+
+/* ===== v14: small-screen header fix (not a full mobile redesign) ===== */
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .rail{position:static;height:auto;flex-direction:column;padding:16px 18px;gap:4px}
+  .rail .crest{margin-bottom:10px;width:40px;height:40px;font-size:20px}
+  .rail-title{font-size:20px;margin-bottom:12px}
+  .rail-nav{flex-flow:row wrap;gap:4px 16px}
+  .rail-nav a{border-bottom:none;padding:6px 0;font-size:15px}
+  .rail-io{flex-direction:row;flex-wrap:wrap;align-items:center;margin-top:14px;gap:8px}
+  .rail-io .save-state{width:100%;order:-1}
+  .rail-io .tiny{width:auto;flex:1 1 auto}
+  .rail-acct{margin-top:14px;padding-top:12px;display:flex;flex-wrap:wrap;gap:4px 16px;line-height:1.6}
+  .rail-acct .acct-state{width:100%;margin-bottom:0}
+  /* give the tree a sensible height when the sidebar is on top */
+  .graph-wrap.tree-full{height:70vh;min-height:460px}
+  /* toolbar wraps tidily */
+  .graph-bar{gap:8px 10px}
+  .tree-search input{width:140px}
+}
+@media(max-width:480px){
+  .page-title{font-size:26px}
+  .graph-bar label{display:none}         /* labels take too much room on a phone */
+  .tree-search input{width:120px}
+}
