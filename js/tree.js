@@ -581,6 +581,7 @@ function renderGraph(resetView){
       `<div xmlns="http://www.w3.org/1999/xhtml" class="${cls}" `+
       `onclick="nodeClick('${id}')" onmouseenter="treeHover(event,'${id}')" onmouseleave="treeHoverOut()">`+
         `<span class="life-dot" title="${dec?'deceased':'living'}"></span>`+
+        `<button class="tinfo" title="View full profile" onclick="event.stopPropagation();openFromTree('${id}')">i</button>`+
         `${av}`+
         `<div class="who">`+
           `<div class="tnm">${escapeHtml(shortName(p))}</div>`+
@@ -627,16 +628,20 @@ function recenter(id){
 }
 
 /* ---------- hover preview card ---------- */
-let _hoverT=null;
+let _hoverT=null, _hoverId=null;
+// where the card should live: inside the fullscreen element if we're in
+// fullscreen (body-level nodes aren't rendered then), else on body.
+function hoverHost(){ return document.fullscreenElement || document.body; }
 function treeHover(ev,id){
-  clearTimeout(_hoverT);
+  clearTimeout(_hoverT); _hoverId=id;
   const p=byId(id); if(!p) return;
   let card=document.getElementById('treeHoverCard');
-  if(!card){ card=document.createElement('div'); card.id='treeHoverCard'; card.className='tree-hover'; document.body.appendChild(card);
-    // keep it alive while the pointer is over the card itself
+  if(!card){ card=document.createElement('div'); card.id='treeHoverCard'; card.className='tree-hover';
     card.addEventListener('mouseenter',()=>clearTimeout(_hoverT));
     card.addEventListener('mouseleave',treeHoverOut);
   }
+  const host=hoverHost();
+  if(card.parentNode!==host) host.appendChild(card);   // re-home for fullscreen
   const av=p.photo?`<div class="th-photo"><img src="${escapeHtml(p.photo)}" alt=""></div>`:`<div class="th-photo th-initials">${escapeHtml(initials(p))}</div>`;
   const dates=escapeHtml(lifespan(p)||'');
   const status=p.died?'<span class="th-status dead">Deceased</span>':'<span class="th-status living">Living</span>';
@@ -645,9 +650,17 @@ function treeHover(ev,id){
     `<div class="th-name">${escapeHtml(fullName(p))}</div>`+
     `<div class="th-dates">${dates||'—'} ${status}</div>`+
     places.map(x=>`<div class="th-place">${escapeHtml(x)}</div>`).join('')+
+    `<button class="th-open" onmousedown="event.preventDefault()" onclick="openFromTree('${id}')">View full profile →</button>`+
     `</div>`;
   card.style.display='flex';
   positionHoverCard(ev);
+}
+// open a person's full detail from the tree (hover card button or node info dot)
+function openFromTree(id){
+  const c=document.getElementById('treeHoverCard'); if(c) c.style.display='none';
+  // if we're in fullscreen, leave it first so the detail panel is visible
+  if(document.fullscreenElement){ (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document); setTimeout(()=>openDetail(id),180); }
+  else openDetail(id);
 }
 function positionHoverCard(ev){
   const card=document.getElementById('treeHoverCard'); if(!card) return;
@@ -725,8 +738,23 @@ function fitScale(){
   return Math.max(0.12, isFinite(s)&&s>0?s:1);
 }
 function clampScale(s){ return Math.min(2.5, Math.max(MIN_SCALE, s)); }
+// Keep the tree in frame: you can't pan off into empty space. When the scaled
+// tree is larger than the viewport, panning is bounded by its edges (plus a
+// small margin so the outer cards aren't jammed against the screen). When it's
+// smaller than the viewport on an axis, it's centered on that axis.
+const PAN_MARGIN=60;   // px of breathing room allowed past each edge
+function clampPan(){
+  const {cw,ch}=wrapSize(); if(cw<10) return;
+  const contentW=GRAPH_SIZE.W*view.scale, contentH=GRAPH_SIZE.H*view.scale;
+  const m=PAN_MARGIN;
+  if(contentW<=cw){ view.tx=(cw-contentW)/2; }            // narrower than view → center
+  else{ view.tx=Math.min(m, Math.max(cw-contentW-m, view.tx)); }
+  if(contentH<=ch){ view.ty=Math.max(12,(ch-contentH)/2); }
+  else{ view.ty=Math.min(m, Math.max(ch-contentH-m, view.ty)); }
+}
 function applyView(animate){
   const vp=document.getElementById('viewport');
+  clampPan();
   // Smooth glide for deliberate moves (recenter, zoom buttons, fit, jump);
   // no transition during drag/wheel so they track the cursor 1:1.
   vp.style.transition = animate ? 'transform .4s cubic-bezier(.4,.0,.2,1)' : 'none';

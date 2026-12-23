@@ -41,8 +41,8 @@
       <div class="save-state" id="saveState" title="Your work is auto-saved in this browser. Use 'Back up to file' to keep a copy you can't lose.">
         <span class="save-dot"></span><span id="saveStateText">All changes saved</span>
       </div>
-      <button class="tiny" onclick="doExport()" title="Download a backup file — the only copy that survives clearing your browser">⭳ Back up to file</button>
-      <button class="tiny" onclick="doImport()">Open a backup file</button>
+      <button class="tiny" onclick="doExport()" title="Download a copy of everything to your computer — the copy that survives even if your browser is cleared">⭳ Save a copy to my computer</button>
+      <button class="tiny" onclick="doImport()" title="Load a copy you saved earlier (or on another computer)">Open a saved copy</button>
     </div>
     <div class="rail-acct">
       <span class="acct-state">Signed in · this family</span>
@@ -64,6 +64,43 @@
         <button class="btn ghost" onclick="openPerson()">Add a relative</button>
       </div>
     </div>
+
+    <section class="home-guide">
+      <h3 class="guide-h">How to use this</h3>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <span class="guide-num">1</span>
+          <h4>Explore the family tree</h4>
+          <p>Click <b>Open the tree</b> above. <b>Click any person</b> to move the tree to them. <b>Double-click</b> to zoom in. <b>Drag</b> to move around. Hover a person for a quick card, or click the <b>ⓘ</b> on their card for their full page.</p>
+        </div>
+        <div class="guide-card">
+          <span class="guide-num">2</span>
+          <h4>Find someone</h4>
+          <p>On the tree, type a name in the <b>Search a person</b> box and pick them — it jumps straight there. Or open the <b>People</b> page to browse everyone.</p>
+        </div>
+        <div class="guide-card">
+          <span class="guide-num">3</span>
+          <h4>See just one part</h4>
+          <p>Use <b>Focus</b> to show one person with their parents and children only. Switch between <b>Top-down</b> and <b>Left-to-right</b> layouts. Use <b>Fullscreen</b> for a big view.</p>
+        </div>
+        <div class="guide-card">
+          <span class="guide-num">4</span>
+          <h4>Add photos &amp; stories</h4>
+          <p>The <b>Memories</b> page is for photographs — add a picture, tag who's in it, add the date. The <b>Stories</b> page is for writing things down about people. Both show up on each person's page.</p>
+        </div>
+        <div class="guide-card">
+          <span class="guide-num">5</span>
+          <h4>Add or edit people</h4>
+          <p>On the <b>People</b> page click <b>Add person</b>. To record who's related to whom, open a person and use <b>Add a relative</b>.</p>
+        </div>
+        <div class="guide-card guide-save">
+          <span class="guide-num">6</span>
+          <h4>Keep your work safe</h4>
+          <p>Your changes save automatically in this browser. To keep a copy you can't lose — or to move it to another computer — click <b>Save a copy to my computer</b> on the left. To bring that copy back later, click <b>Open a saved copy</b>.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="onthisday">
       <div class="otd-head"><h3>On this day in the family</h3><span class="date" id="otdDate"></span></div>
       <div class="otd-list" id="otdList"></div>
@@ -310,10 +347,22 @@
   <div class="modal">
     <h3>Print / save as PDF</h3>
     <div class="body">
-      <div class="hint" style="margin-bottom:14px">Prints the tree exactly as currently scoped and centered. To change what's included, close this and adjust the Scope controls first. To save as PDF, choose "Save as PDF" as the destination in the print dialog.</div>
+      <div class="hint" style="margin-bottom:14px">Prints the tree as currently scoped and centered. To change what's included, close this and adjust the Scope controls first. To save as PDF, choose “Save as PDF” as the destination in your browser's print dialog.</div>
+
+      <div class="fld"><label>How do you want to print it?</label>
+        <div class="print-modes">
+          <label class="pm"><input type="radio" name="printMode" value="fit" checked onchange="onPrintModeChange()">
+            <span><b>Fit on one page</b><small>Whole tree shrunk to a single sheet. Best for small trees.</small></span></label>
+          <label class="pm"><input type="radio" name="printMode" value="tiled" onchange="onPrintModeChange()">
+            <span><b>Tiled across sheets</b><small>Splits a big tree over several pages with overlap and labels, so you can trim and tape them into a wall chart. Any home printer.</small></span></label>
+          <label class="pm"><input type="radio" name="printMode" value="poster" onchange="onPrintModeChange()">
+            <span><b>One big poster</b><small>A single large page sized to the whole tree. Save as PDF and take to a print shop for a poster board.</small></span></label>
+        </div>
+      </div>
+
       <div class="two">
         <div class="fld"><label>Paper size</label>
-          <select class="f" id="printPaper">
+          <select class="f" id="printPaper" onchange="updatePrintEstimate()">
             <option value="letter">Letter (8.5 × 11 in)</option>
             <option value="a4">A4</option>
             <option value="legal">Legal (8.5 × 14 in)</option>
@@ -321,14 +370,24 @@
           </select>
         </div>
         <div class="fld"><label>Orientation</label>
-          <select class="f" id="printOrient">
+          <select class="f" id="printOrient" onchange="updatePrintEstimate()">
             <option value="landscape">Landscape (wider trees)</option>
             <option value="portrait">Portrait (taller trees)</option>
           </select>
         </div>
       </div>
+
+      <div class="fld" id="posterSizeFld" style="display:none"><label>Poster size (longest side)</label>
+        <select class="f" id="printPosterSize" onchange="updatePrintEstimate()">
+          <option value="24">24 in</option>
+          <option value="36" selected>36 in</option>
+          <option value="48">48 in</option>
+        </select>
+      </div>
+
       <div class="fld"><label>Title on the printout <span style="font-weight:400">(optional)</span></label><input type="text" class="f" id="printTitle" placeholder="e.g. Descendants of Gregory Moses Lifshitz"></div>
-      <label style="display:flex;gap:7px;align-items:center;cursor:pointer;font-size:13px"><input type="checkbox" id="printMultipage"> Allow spilling onto multiple pages (for very large trees, keeps boxes readable)</label>
+
+      <div class="print-estimate" id="printEstimate"></div>
     </div>
     <div class="foot"><button onclick="closePrint()">Cancel</button>
       <button class="primary" onclick="doPrint()">Print</button></div>

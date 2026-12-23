@@ -171,9 +171,21 @@ svg{display:block}
   body>*{display:none !important}
   #printArea{display:block !important}
   #printArea svg{display:block;margin:0 auto}
-  @page{margin:1cm}
 }
 body.printing-multipage #printArea svg{max-width:none}
+
+/* tiled printing: each tile is one page, a clipped window into the full tree */
+.ptile{display:none}
+.ptile-inner{position:relative;overflow:hidden;margin:0 auto}
+.ptile-inner svg{position:absolute;margin:0}
+.ptile-label{font-family:'Spline Sans Mono',monospace;font-size:9px;color:#555;padding-top:4px;text-align:center}
+@media print{
+  body.printing-tiled .ptile{display:block !important;page-break-after:always;break-after:page;position:relative}
+  body.printing-tiled .ptile:last-child{page-break-after:auto;break-after:auto}
+  /* faint crop border so you know where to trim */
+  body.printing-tiled .ptile-inner{outline:1px dashed #bbb}
+  body.printing-poster #printArea svg{max-width:none}
+}
 
 /* ======================================================================
  v6 — BOOK SHELL: cover, app shell, spine rail, home, footer
@@ -620,3 +632,42 @@ body.build-mode .tnode:hover .taddbtn{display:flex}
   .graph-bar label{display:none}         /* labels take too much room on a phone */
   .tree-search input{width:120px}
 }
+
+/* ===== v15: node info button, hover 'view profile', fullscreen hover ===== */
+.tinfo{position:absolute;bottom:6px;right:8px;width:18px;height:18px;border-radius:50%;
+  border:1.5px solid var(--archive-rule-strong);background:var(--archive-paper2);color:var(--ink-soft);
+  font-family:'Fraunces',serif;font-style:italic;font-size:12px;line-height:1;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .12s,border-color .12s,color .12s;z-index:4}
+.tnode:hover .tinfo{opacity:1}
+.tinfo:hover{border-color:var(--seal);color:var(--seal)}
+.th-open{margin-top:9px;background:none;border:none;color:var(--seal);font-family:'Fraunces',serif;
+  font-size:13px;cursor:pointer;padding:0;text-align:left}
+.th-open:hover{text-decoration:underline}
+/* hover card must sit above the fullscreen layer */
+.tree-hover{z-index:2147483000}
+.graph-wrap:fullscreen .tree-hover,.graph-wrap.is-fullscreen .tree-hover{position:fixed}
+
+/* ===== v15: home how-to guide ===== */
+.home-guide{margin:34px 0 10px}
+.guide-h{font-family:'Fraunces',serif;font-weight:500;font-size:20px;color:var(--archive-ink);margin:0 0 16px;
+  padding-bottom:8px;border-bottom:1px solid var(--line)}
+.guide-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.guide-card{position:relative;background:var(--archive-paper2);border:1px solid var(--line);border-radius:6px;padding:16px 18px 16px 48px}
+.guide-num{position:absolute;left:16px;top:16px;width:24px;height:24px;border-radius:50%;background:var(--archive-ink);color:var(--archive-paper2);
+  font-family:'Fraunces',serif;font-size:13px;display:flex;align-items:center;justify-content:center}
+.guide-card h4{font-family:'Fraunces',serif;font-weight:500;font-size:15.5px;color:var(--archive-ink);margin:0 0 6px}
+.guide-card p{font-size:13px;line-height:1.55;color:var(--ink-soft);margin:0}
+.guide-card p b{color:var(--ink);font-weight:600}
+.guide-save{border-color:var(--archive-rule-strong);background:var(--leaf-soft)}
+
+/* ===== v15: print dialog modes ===== */
+.print-modes{display:flex;flex-direction:column;gap:8px}
+.pm{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);border-radius:6px;cursor:pointer;transition:border-color .12s,background .12s}
+.pm:hover{border-color:var(--line-strong)}
+.pm input{margin-top:3px}
+.pm span{display:flex;flex-direction:column}
+.pm b{font-size:14px;color:var(--archive-ink)}
+.pm small{font-size:12px;color:var(--ink-soft);line-height:1.4;margin-top:2px}
+.pm:has(input:checked){border-color:var(--seal);background:var(--leaf-soft)}
+.print-estimate{margin-top:14px;padding:11px 13px;background:var(--archive-paper);border:1px solid var(--line);border-radius:6px;font-size:13px;line-height:1.5;color:var(--ink-soft)}
+.print-estimate b{color:var(--ink)}

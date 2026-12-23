@@ -26,11 +26,11 @@ function updateSaveIndicator(state){
   const el=document.getElementById('saveState'); const txt=document.getElementById('saveStateText');
   if(!el||!txt) return;
   el.classList.remove('is-saved','is-saving','is-dirty','is-error');
-  if(state==='error'){ el.classList.add('is-error'); txt.textContent="Couldn't save in this browser — back up to a file"; return; }
+  if(state==='error'){ el.classList.add('is-error'); txt.textContent="Couldn't save here — save a copy to your computer"; return; }
   if(state==='saving'){ el.classList.add('is-saving'); txt.textContent='Saving…'; return; }
   // 'saved'
   el.classList.add('is-saved');
-  txt.textContent = dirtySinceExport ? 'Saved in this browser' : 'Saved · backed up to file';
+  txt.textContent = dirtySinceExport ? 'Saved in this browser' : 'Saved · copy on your computer';
 }
 function loadLocal(){
   try{
@@ -73,7 +73,7 @@ function doExport(){
   a.download='family-records.json'; a.click();
   dirtySinceExport=false; lastExportedAt=Date.now(); saveLocal();
   updateSaveIndicator('saved');
-  toast('Backup saved as family-records.json — keep this file safe.');
+  toast('Saved a copy as family-records.json — keep this file safe.');
 }
 function doImport(){ document.getElementById('fileIn').click(); }
 document.getElementById('fileIn').addEventListener('change',e=>{
