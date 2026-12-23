@@ -33,8 +33,38 @@ function partnerLinks(id,includePast){
     .map(r=>({other:r.a===id?r.b:r.a,status:r.type.split('-')[1],current:isCurrent(r.type),year:r.year||''}));
 }
 
+// tree orientation: 'td' top-down (default) or 'lr' left-to-right
+let ORIENT='td';
 // people whose branch the user has manually collapsed (hide descendants/ancestors past them)
 const collapsed=new Set();
+// descent buses the user has folded, keyed by the sorted member ids of the
+// parent couple (e.g. "p3|p7"). Folding a bus hides everyone below that couple.
+const collapsedBus=new Set();
+// Is this child's descent hidden because its parent bus is folded? A child
+// descends from a bus whose key is the sorted set of its positioned parents;
+// but a child may have just one recorded parent, so we test every couple key
+// that any of its parents participates in, plus the single-parent key.
+function busFoldedForChild(childId){
+  if(!collapsedBus.size) return false;
+  const par=parentsOf(childId);
+  if(!par.length) return false;
+  // single-parent bus key
+  if(par.length===1 && collapsedBus.has(par[0])) return true;
+  // any couple the parents form
+  for(const key of collapsedBus){
+    const members=key.split('|');
+    if(members.length>=2 && members.every(m=>par.includes(m))) return true;
+    if(members.length===1 && par.includes(members[0]) && par.length===1) return true;
+  }
+  return false;
+}
+// Count how many people sit below a folded bus (for the "+N" badge).
+function countBranch(u){
+  const start=DB.people.filter(pe=>{ const pr=parentsOf(pe.id); return u.members.some(mm=>pr.includes(mm)); }).map(pe=>pe.id);
+  const seen=new Set(), q=[...start];
+  while(q.length){ const c=q.shift(); if(seen.has(c))continue; seen.add(c); childrenOf2(c).forEach(k=>q.push(k)); }
+  return seen.size;
+}
 
 /* Determine generation levels via BFS from focus (negative=up).
    opts: {dir, includePast, maxUp, maxDown, line, immediate}
@@ -70,7 +100,7 @@ function computeLevels(focus,opts){
     }
     if(dir!=='up' && L<maxDown){
       DB.rels.filter(r=>r.type==='parent'&&r.a===cur).map(r=>r.b)
-        .forEach(c=>{ if(!seen.has(c)){seen.add(c);level[c]=L+1;q.push(c);} });
+        .forEach(c=>{ if(!seen.has(c)&&!busFoldedForChild(c)){seen.add(c);level[c]=L+1;q.push(c);} });
     }
   }
   // partners share the level of their mate (so couples sit together),
@@ -183,7 +213,13 @@ function renderGraph(resetView){
      each parent centers over the span of its children, and we track the
      rightmost x used per level to prevent subtrees from overlapping. */
   const levelsSorted=Object.keys(rows).map(Number).sort((a,b)=>a-b);
-  const rowY={}; levelsSorted.forEach((L,i)=>rowY[L]=PAD+i*(NH+GEN_GAP));
+  // Generation pitch: in the left-to-right view the generation axis is
+  // horizontal, so successive generations must clear the box WIDTH (NW), not
+  // its height. Using NH there would let adjacent generations overlap once the
+  // layout is rotated. The sibling axis (packed in NW units below) is displayed
+  // vertically in LR, where NW spacing is generous, so no overlap there.
+  const GENPITCH = (ORIENT==='lr' ? NW : NH) + GEN_GAP;
+  const rowY={}; levelsSorted.forEach((L,i)=>rowY[L]=PAD+i*GENPITCH);
 
   // index: person -> their unit, and give each unit an id + level
   const unitOf={};
@@ -346,10 +382,53 @@ function renderGraph(resetView){
   const norm=PAD-minLeft;
   if(norm!==0){ Object.keys(pos).forEach(id=>pos[id].x+=norm); maxRight+=norm; }
 
-  /* ----- Draw ----- */
+  /* ----- Collision-resolution pass -----
+     Guarantee no two boxes overlap: within each generation row, sort by x and
+     push any box that starts before the previous one ends rightward by just
+     enough (plus a gap). This can't create new overlaps because we only ever
+     move boxes right, in order. It may widen the tree slightly, which is the
+     correct trade for never overlapping. Runs on final per-person positions,
+     so it catches overlaps from any layout path (remarriages, ex-arcs, etc.). */
+  (function resolveCollisions(){
+    const GAP=14;                 // min horizontal gap between boxes
+    const byRow={};
+    Object.keys(pos).forEach(id=>{ const y=Math.round(pos[id].y); (byRow[y]||(byRow[y]=[])).push(id); });
+    let newMax=0;
+    Object.keys(byRow).forEach(y=>{
+      const row=byRow[y].sort((a,b)=>pos[a].x-pos[b].x);
+      for(let i=1;i<row.length;i++){
+        const prev=row[i-1], cur=row[i];
+        const minX=pos[prev].x+NW+GAP;
+        if(pos[cur].x<minX) pos[cur].x=minX;    // push right just enough
+      }
+      const last=row[row.length-1];
+      newMax=Math.max(newMax,pos[last].x+NW);
+    });
+    maxRight=Math.max(maxRight,newMax);
+  })();
+
+  /* ----- Orientation transform -----
+     The layout engine always computes in top-down "layout space". For the
+     left-to-right view we rotate the whole picture 90°: a layout point's
+     generation axis (y, downward) becomes screen-x (rightward), and its
+     sibling axis (x) becomes screen-y. Boxes keep their NW×NH shape (text
+     stays upright) by transforming each node's CENTER, then re-placing the
+     box around it. Every path segment is built from transformed endpoints,
+     so horizontal layout segments become vertical on screen and vice versa —
+     which is exactly what a rotated tree needs. */
+  const LR = (ORIENT==='lr');
+  // transform a layout point -> screen point
+  const T = (px,py)=> LR ? {x:py, y:px} : {x:px, y:py};
+  // screen top-left of a node whose layout top-left is (x,y)
+  const nodeXY = id=>{ const c=T(pos[id].x+NW/2, pos[id].y+NH/2); return {x:c.x-NW/2, y:c.y-NH/2}; };
+  // a segment "M ax ay L bx by" from two LAYOUT points
+  const seg = (ax,ay,bx,by)=>{ const A=T(ax,ay), B=T(bx,by); return `M${A.x} ${A.y} L ${B.x} ${B.y}`; };
+  // place a label given a LAYOUT anchor
+  const lblAt = (px,py)=>{ const P=T(px,py); return P; };
+
   const unitCenterX=(p1,p2)=> p2!==undefined ? (pos[p1].x+NW/2 + pos[p2].x+NW/2)/2 : pos[p1].x+NW/2;
 
-  let bonds='', lineage='', nodes='';
+  let bonds='', lineage='', nodes='', collCtrls='';
 
   // partner bonds + descent buses, iterate the units we built
   levelsSorted.forEach(L=>{
@@ -358,9 +437,9 @@ function renderGraph(resetView){
       if(u.members.length===2){
         const [a,b]=u.members;
         const x1=Math.min(pos[a].x,pos[b].x)+NW, x2=Math.max(pos[a].x,pos[b].x), y=pos[a].y+NH/2;
-        bonds+=`<path class="bond ${u.current?'current':'past'}" d="M${x1} ${y} L ${x2} ${y}"/>`;
+        bonds+=`<path class="bond ${u.current?'current':'past'}" d="${seg(x1,y,x2,y)}"/>`;
         const lbl=[u.current?'':u.status, u.year?(u.current?'m. '+u.year:u.year):''].filter(Boolean).join(' · ');
-        if(lbl) bonds+=`<text class="bondlabel" x="${(x1+x2)/2}" y="${y-5}">${escapeHtml(lbl)}</text>`;
+        if(lbl){ const LP=lblAt((x1+x2)/2, y-5); bonds+=`<text class="bondlabel" x="${LP.x}" y="${LP.y}">${escapeHtml(lbl)}</text>`; }
       }
       // descent: all children whose HOME unit is this one (handles single-linked
       // parents and kids from past unions, not just both-parent couples)
@@ -385,10 +464,28 @@ function renderGraph(resetView){
           const cx=+key, grp=groups[key];
           const cpts=grp.map(c=>pos[c].x+NW/2);
           const minX=Math.min(...cpts), maxX=Math.max(...cpts);
-          lineage+=`<path class="lineage" d="M${cx} ${startY} L ${cx} ${barY}"/>`;
-          lineage+=`<path class="lineage" d="M${Math.min(minX,cx)} ${barY} L ${Math.max(maxX,cx)} ${barY}"/>`;
-          grp.forEach(c=>{ const ccx=pos[c].x+NW/2; lineage+=`<path class="lineage" d="M${ccx} ${barY} L ${ccx} ${pos[c].y}"/>`; });
+          // stem down from couple, cross-bar across kids, drop to each child
+          lineage+=`<path class="lineage" d="${seg(cx,startY,cx,barY)}"/>`;
+          lineage+=`<path class="lineage" d="${seg(Math.min(minX,cx),barY,Math.max(maxX,cx),barY)}"/>`;
+          grp.forEach(c=>{ const ccx=pos[c].x+NW/2; lineage+=`<path class="lineage" d="${seg(ccx,barY,ccx,pos[c].y)}"/>`; });
         });
+      }
+      // Collapse toggle ON THE DESCENT LINE (not the person). Folds the whole
+      // branch below this couple. Only when showing descendants.
+      if(dir!=='up'){
+        const busKey=u.members.slice().sort().join('|');
+        const realKids = DB.people.some(pe=>{ const pr=parentsOf(pe.id); return u.members.some(mm=>pr.includes(mm)); });
+        if(realKids){
+          const cxBus = u.members.length===2 ? unitCenterX(p1,p2) : pos[p1].x+NW/2;
+          const yBus = pos[p1].y+NH+2;
+          const folded = collapsedBus.has(busKey);
+          const inner = folded ? ('<span class="n">+'+countBranch(u)+'</span>') : '&#8211;';
+          const CB=T(cxBus, yBus+11);   // transform the control's center
+          collCtrls+=`<foreignObject x="${CB.x-11}" y="${CB.y-11}" width="22" height="22" style="overflow:visible">`+
+            `<div xmlns="http://www.w3.org/1999/xhtml" class="tcoll" title="fold / unfold this branch" `+
+            `onclick="event.stopPropagation();toggleBusCollapse('${busKey}')">${inner}</div>`+
+            `</foreignObject>`;
+        }
       }
     });
   });
@@ -404,9 +501,11 @@ function renderGraph(resetView){
     const dip=Math.min(BUS_DROP-6, 18);
     const my=y+dip, midx=(ax+bx)/2;
     const cls=lk.current?'current':'past';
-    bonds+=`<path class="bond ${cls}" fill="none" d="M${ax} ${y} C ${ax} ${my}, ${bx} ${my}, ${bx} ${y}"/>`;
+    // transform each control point of the dipped cubic
+    const P0=T(ax,y), P1=T(ax,my), P2=T(bx,my), P3=T(bx,y);
+    bonds+=`<path class="bond ${cls}" fill="none" d="M${P0.x} ${P0.y} C ${P1.x} ${P1.y}, ${P2.x} ${P2.y}, ${P3.x} ${P3.y}"/>`;
     const lbl=[lk.current?'':lk.status, lk.year||''].filter(Boolean).join(' · ');
-    if(lbl) bonds+=`<text class="bondlabel" x="${midx}" y="${my+11}">${escapeHtml(lbl)}</text>`;
+    if(lbl){ const LP=T(midx,my+11); bonds+=`<text class="bondlabel" x="${LP.x}" y="${LP.y}">${escapeHtml(lbl)}</text>`; }
   });
   // lineage set for "Trace line" (dim everyone not on the chosen person's line)
   const traceId=(typeof lineTraceId!=='undefined')?lineTraceId:'';
@@ -419,17 +518,12 @@ function renderGraph(resetView){
   }
 
   Object.keys(pos).forEach(id=>{
-    const p=byId(id),{x,y}=pos[id]; const isF=id===focus;
+    const p=byId(id); const {x,y}=nodeXY(id); const isF=id===focus;
     const dim = traceSet ? !traceSet.has(id) : false;
     const dec = !!p.died;
     const av = p.photo
       ? `<span class="av"><img src="${escapeHtml(p.photo)}" alt=""></span>`
       : `<span class="av">${escapeHtml(initials(p))}</span>`;
-    // collapse handle: only when the node has children and we're showing descendants
-    const kids=childrenOf2(id);
-    const canCollapse = kids.length>0 && dir!=='up';
-    let collInner='–'; if(collapsed.has(id)) collInner='<span class="n">+'+kids.length+'</span>';
-    const coll = canCollapse ? `<div class="tcoll" onclick="event.stopPropagation();toggleCollapseNode('${id}')" title="fold / unfold branch">${collInner}</div>` : '';
     const addBtns =
       `<button class="taddbtn up" title="Add parent" onclick="event.stopPropagation();treeAddPop(event,'${id}','parent')">+</button>`+
       `<button class="taddbtn down" title="Add child" onclick="event.stopPropagation();treeAddPop(event,'${id}','child')">+</button>`+
@@ -438,16 +532,22 @@ function renderGraph(resetView){
       `<div xmlns="http://www.w3.org/1999/xhtml" class="tnode${isF?' focus':''}${dim?' dim':''}${dec?' dec':''}" `+
       `onclick="nodeClick('${id}')">`+
         `${av}<div class="who"><div class="tnm">${escapeHtml(shortName(p))}</div><div class="tdt">${escapeHtml(lifespan(p)||'')}</div></div>`+
-        `${addBtns}${coll}`+
+        `${addBtns}`+
       `</div></foreignObject>`;
   });
 
-  const W=Math.max(maxRight+PAD,460), H=PAD+levelsSorted.length*(NH+GEN_GAP)+PAD;
+  // layout-space extent, then swap axes for the left-to-right view
+  const layoutW=Math.max(maxRight+PAD,460);
+  const layoutH=PAD+levelsSorted.length*GENPITCH+PAD;
+  const W = LR ? layoutH : layoutW;
+  const H = LR ? layoutW : layoutH;
   svg.setAttribute('width',W); svg.setAttribute('height',H);
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  svg.innerHTML=bonds+lineage+nodes;
+  svg.innerHTML=bonds+lineage+nodes+collCtrls;
   GRAPH_SIZE={W,H};
-  TREE_POS=pos; TREE_WH={W,H};  // expose for minimap
+  // minimap + zoom-to-node need SCREEN positions (top-left of each box)
+  const screenPos={}; Object.keys(pos).forEach(id=>{ screenPos[id]=nodeXY(id); });
+  TREE_POS=screenPos; TREE_WH={W,H};  // expose for minimap
   drawMinimap();
   // Defer fit to the next frame: when switching tabs the panel may not be
   // laid out yet, so clientWidth/Height read 0. requestAnimationFrame waits
@@ -492,7 +592,7 @@ function resetScope(){
   document.getElementById('gPast').checked=true;
   document.getElementById('gImmediate').checked=false;
   document.getElementById('gLivingOnly').checked=false;
-  collapsed.clear();
+  collapsed.clear(); collapsedBus.clear();
   renderGraph(true); toast('Scope reset.');
 }
 
@@ -586,6 +686,21 @@ function onLineChange(){
 function toggleCollapseNode(id){
   if(collapsed.has(id)) collapsed.delete(id); else collapsed.add(id);
   renderGraph(false);
+  requestAnimationFrame(()=>fitGraph(true));
+}
+// Fold / unfold a whole descent branch from its line (not from a person).
+function toggleBusCollapse(busKey){
+  if(collapsedBus.has(busKey)) collapsedBus.delete(busKey); else collapsedBus.add(busKey);
+  renderGraph(false);
+  // Rescale to fit what's still visible after folding/unfolding.
+  requestAnimationFrame(()=>fitGraph(true));
+}
+// Switch between top-down and left-to-right layouts.
+function toggleOrient(){
+  ORIENT = ORIENT==='lr' ? 'td' : 'lr';
+  const btn=document.getElementById('orientBtn');
+  if(btn) btn.innerHTML = ORIENT==='lr' ? '➡ Left-to-right' : '⬇ Top-down';
+  renderGraph(true);   // relayout + refit for the new orientation
 }
 
 /* ---------- inline add on the tree (Build mode) ---------- */

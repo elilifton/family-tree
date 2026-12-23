@@ -376,7 +376,7 @@ body{perspective:2200px;perspective-origin:50% 42%}
 .tnode:hover{border-color:var(--archive-ink);box-shadow:0 10px 22px -10px rgba(32,28,21,.6)}
 .tnode.focus{border-color:var(--seal);border-width:2.5px}
 .tnode.dim{opacity:.3}
-.tnode .av{width:40px;height:40px;border-radius:50%;flex:none;background:#e7e2d2;color:var(--leaf);
+.tnode .av{width:48px;height:48px;border-radius:50%;flex:none;background:#e7e2d2;color:var(--leaf);
   display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:15px;overflow:hidden}
 .tnode .av img{width:100%;height:100%;object-fit:cover}
 .tnode.dec .av{filter:grayscale(.3)}
@@ -386,11 +386,13 @@ body{perspective:2200px;perspective-origin:50% 42%}
 .tnode .tdt{font-family:'Spline Sans Mono',monospace;font-size:10px;color:#6a6253;margin-top:2px}
 
 /* collapse handle */
-.tcoll{position:absolute;left:50%;transform:translateX(-50%);bottom:-11px;width:22px;height:22px;border-radius:50%;
+/* collapse control now sits ON the descent line in its own 22x22 foreignObject */
+.tcoll{width:22px;height:22px;border-radius:50%;
   background:var(--archive-paper2);border:1.5px solid var(--archive-rule-strong);color:var(--archive-ink);
-  font-family:'Fraunces',serif;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3}
-.tcoll:hover{border-color:var(--seal);color:var(--seal)}
-.tcoll .n{font-size:9px}
+  font-family:'Fraunces',serif;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  box-shadow:0 1px 3px rgba(0,0,0,.15);transition:transform .12s ease,border-color .12s ease,color .12s ease}
+.tcoll:hover{border-color:var(--seal);color:var(--seal);transform:scale(1.12)}
+.tcoll .n{font-size:9px;font-weight:600}
 
 /* add buttons (Build mode only) */
 .taddbtn{position:absolute;width:20px;height:20px;border-radius:50%;background:var(--leaf);color:#fff;border:none;
