@@ -302,12 +302,34 @@
           </div>
           <div class="fld"><label>Maiden / other name <span style="font-weight:400">(optional)</span></label><input type="text" class="f" id="f_maiden"></div>
           <div class="two">
-            <div class="fld"><label>Born</label><input type="text" class="f date" id="f_born" placeholder="YYYY-MM-DD or year"></div>
-            <div class="fld"><label>Died <span style="font-weight:400">(blank if living)</span></label><input type="text" class="f date" id="f_died" placeholder="YYYY-MM-DD or year"></div>
+            <div class="fld"><label>Born</label>
+              <input type="text" class="f date" id="f_born" placeholder="YYYY-MM-DD or year">
+              <label class="unk-row"><input type="checkbox" id="f_born_unk" onchange="toggleUnknown('born')"> Date unknown</label>
+            </div>
+            <div class="fld"><label>Living or deceased?</label>
+              <select class="f" id="f_status" onchange="onStatusChange()">
+                <option value="living">Living</option>
+                <option value="deceased">Deceased</option>
+                <option value="unknown">Unknown</option>
+              </select>
+            </div>
+          </div>
+          <div class="two" id="diedRow" style="display:none">
+            <div class="fld"><label>Died</label>
+              <input type="text" class="f date" id="f_died" placeholder="YYYY-MM-DD or year">
+              <label class="unk-row"><input type="checkbox" id="f_died_unk" onchange="toggleUnknown('died')"> Date unknown</label>
+            </div>
+            <div></div>
           </div>
           <div class="two">
-            <div class="fld"><label>Birthplace</label><input type="text" class="f" id="f_bplace"></div>
-            <div class="fld"><label>Place of death / residence</label><input type="text" class="f" id="f_dplace"></div>
+            <div class="fld"><label>Birthplace</label>
+              <input type="text" class="f" id="f_bplace">
+              <label class="unk-row"><input type="checkbox" id="f_bplace_unk" onchange="toggleUnknown('bplace')"> Unknown</label>
+            </div>
+            <div class="fld"><label id="dplaceLabel">Place of residence</label>
+              <input type="text" class="f" id="f_dplace">
+              <label class="unk-row"><input type="checkbox" id="f_dplace_unk" onchange="toggleUnknown('dplace')"> Unknown</label>
+            </div>
           </div>
           <div class="two">
             <div class="fld"><label>Gender <span style="font-weight:400">(for relationship labels)</span></label>

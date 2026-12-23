@@ -60,7 +60,7 @@ function timeAgo(ts){
 }
 // Ensure older/imported data has the fields newer code expects.
 function normalizeDB(){
-  DB.people.forEach(p=>{ if(p.gender===undefined)p.gender=''; if(!Array.isArray(p.gallery))p.gallery=p.gallery?[p.gallery]:[]; });
+  DB.people.forEach(p=>{ if(p.gender===undefined)p.gender=''; if(!Array.isArray(p.gallery))p.gallery=p.gallery?[p.gallery]:[]; if(p.lifeUnknown===undefined)p.lifeUnknown=false; });
   if(!Array.isArray(DB.memories)) DB.memories=[];
   DB.memories.forEach(m=>{ if(!Array.isArray(m.tagged))m.tagged=[]; if(m.title===undefined)m.title=''; if(m.desc===undefined)m.desc=''; if(m.date===undefined)m.date=''; });
   if(!Array.isArray(DB.stories)) DB.stories=[];

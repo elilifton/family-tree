@@ -12,7 +12,20 @@ function showUndoToast(msg){
 const byId = id => DB.people.find(p=>p.id===id);
 function fullName(p){ if(!p)return'Unknown'; const m=p.maiden?` (${p.maiden})`:''; return ([p.first,p.last].filter(Boolean).join(' ').trim()+m)||'Unnamed'; }
 function shortName(p){ return p?([p.first,p.last].filter(Boolean).join(' ').trim()||'Unnamed'):'Unknown'; }
-function lifespan(p){ const b=p.born||'',d=p.died||''; if(!b&&!d)return''; return `${b||'?'} – ${d||'living'}`; }
+function lifespan(p){
+  if(!p) return '';
+  const rawB=p.born||'', rawD=p.died||'';
+  const b = rawB==='?' ? '?' : rawB;
+  // death side depends on status: explicit-unknown person, deceased, or living
+  let d;
+  if(rawD==='?') d='?';                       // deceased, date unknown
+  else if(rawD) d=rawD;                        // deceased with a date
+  else if(p.lifeUnknown) d='?';               // we don't know if living/dead
+  else d='living';
+  if(!b && d==='living') return '';           // nothing known worth showing
+  if(!b && !rawD && p.lifeUnknown) return '';
+  return `${b||'?'} – ${d}`;
+}
 const isCurrent = type => type==='partner-married'||type==='partner-partnered';
 function initials(p){ return ((p.first||'?')[0]||'')+((p.last||'')[0]||''); }
 // avatar as <img> if photo exists, else initials fallback circle

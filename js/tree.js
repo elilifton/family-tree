@@ -562,7 +562,8 @@ function renderGraph(resetView){
   Object.keys(pos).forEach(id=>{
     const p=byId(id); const {x,y}=nodeXY(id); const isF=id===focus;
     const dim = traceSet ? !traceSet.has(id) : false;
-    const dec = !!p.died;
+    const dec = !!p.died;                 // deceased (has a death value, incl '?')
+    const unk = !dec && !!p.lifeUnknown;  // living-or-dead unknown
     const hasPhoto = !!p.photo;
     const av = hasPhoto
       ? `<span class="av"><img src="${escapeHtml(p.photo)}" alt=""></span>`
@@ -570,17 +571,19 @@ function renderGraph(resetView){
     // Extra detail shown only at the zoomed-in tier (semantic zoom). Dates line
     // + birth/death places. Kept in the DOM always; CSS reveals it by zoom.
     const dates = escapeHtml(lifespan(p)||'');
-    const placeBits=[p.bplace?'b. '+p.bplace:'', p.dplace?(p.died?'d. ':'res. ')+p.dplace:''].filter(Boolean).join(' · ');
+    const shP=v=> v==='?'?'unknown':v;
+    const placeBits=[p.bplace?'b. '+shP(p.bplace):'', p.dplace?(p.died?'d. ':'res. ')+shP(p.dplace):''].filter(Boolean).join(' · ');
     const place = escapeHtml(placeBits);
     const addBtns =
       `<button class="taddbtn up" title="Add parent" onclick="event.stopPropagation();treeAddPop(event,'${id}','parent')">+</button>`+
       `<button class="taddbtn down" title="Add child" onclick="event.stopPropagation();treeAddPop(event,'${id}','child')">+</button>`+
       `<button class="taddbtn side" title="Add partner" onclick="event.stopPropagation();treeAddPop(event,'${id}','partner')">+</button>`;
-    const cls=['tnode', isF?'focus':'', dim?'dim':'', dec?'dec':'', hasPhoto?'has-photo':'no-photo', dec?'is-dead':'is-living'].filter(Boolean).join(' ');
+    const lifeCls = dec?'is-dead':(unk?'is-unknown':'is-living');
+    const cls=['tnode', isF?'focus':'', dim?'dim':'', dec?'dec':'', hasPhoto?'has-photo':'no-photo', lifeCls].filter(Boolean).join(' ');
     nodes+=`<foreignObject x="${x}" y="${y}" width="${NW}" height="${NH}" style="overflow:visible">`+
       `<div xmlns="http://www.w3.org/1999/xhtml" class="${cls}" `+
       `onclick="nodeClick('${id}')" onmouseenter="treeHover(event,'${id}')" onmouseleave="treeHoverOut()">`+
-        `<span class="life-dot" title="${dec?'deceased':'living'}"></span>`+
+        `<span class="life-dot" title="${dec?'deceased':(unk?'living/deceased unknown':'living')}"></span>`+
         `<button class="tinfo" title="View full profile" onclick="event.stopPropagation();openFromTree('${id}')">i</button>`+
         `${av}`+
         `<div class="who">`+
@@ -644,8 +647,9 @@ function treeHover(ev,id){
   if(card.parentNode!==host) host.appendChild(card);   // re-home for fullscreen
   const av=p.photo?`<div class="th-photo"><img src="${escapeHtml(p.photo)}" alt=""></div>`:`<div class="th-photo th-initials">${escapeHtml(initials(p))}</div>`;
   const dates=escapeHtml(lifespan(p)||'');
-  const status=p.died?'<span class="th-status dead">Deceased</span>':'<span class="th-status living">Living</span>';
-  const places=[p.bplace?'Born '+p.bplace:'', p.dplace?(p.died?'Died '+p.dplace:'Lives '+p.dplace):''].filter(Boolean);
+  const status=p.died?'<span class="th-status dead">Deceased</span>':(p.lifeUnknown?'<span class="th-status unknown">Status unknown</span>':'<span class="th-status living">Living</span>');
+  const hp=v=> v==='?'?'unknown':v;
+  const places=[p.bplace?'Born '+hp(p.bplace):'', p.dplace?(p.died?'Died '+hp(p.dplace):'Lives '+hp(p.dplace)):''].filter(Boolean);
   card.innerHTML=`${av}<div class="th-body">`+
     `<div class="th-name">${escapeHtml(fullName(p))}</div>`+
     `<div class="th-dates">${dates||'—'} ${status}</div>`+

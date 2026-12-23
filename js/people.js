@@ -6,13 +6,42 @@ function openPerson(id){
   ['first','last','maiden','born','died','bplace','dplace','contact','notes'].forEach(k=>{document.getElementById('f_'+k).value=p[k]||'';});
   document.getElementById('f_gender').value=p.gender||'';
   document.getElementById('f_gallery').value=(p.gallery||[]).join('\n');
+  // life status: living (no died), deceased (died set), or explicitly unknown
+  const status = p.lifeUnknown ? 'unknown' : (p.died ? 'deceased' : 'living');
+  document.getElementById('f_status').value=status;
+  // "Unknown" is stored as '?' in a field; reflect that as the checkbox, blank the text
+  ['born','died','bplace','dplace'].forEach(k=>{
+    const unk = (p[k]||'')==='?';
+    const cb=document.getElementById('f_'+k+'_unk'); if(cb) cb.checked=unk;
+    if(unk) document.getElementById('f_'+k).value='';
+  });
   editPhoto=p.photo||null;
   renderAvatarPreview();
   document.getElementById('modalTitle').textContent=id?'Edit person':'Add person';
   document.getElementById('delBtn').style.visibility=id?'visible':'hidden';
   document.getElementById('detailScrim').classList.remove('open');
   document.getElementById('scrim').classList.add('open');
+  onStatusChange();       // show/hide Died row + set place label
+  syncUnknownFields();
   document.getElementById('f_first').focus();
+}
+// show the Died row only when Deceased; label the second place field by status
+function onStatusChange(){
+  const st=document.getElementById('f_status').value;
+  document.getElementById('diedRow').style.display = st==='deceased' ? '' : 'none';
+  const lbl=document.getElementById('dplaceLabel');
+  if(lbl) lbl.textContent = st==='deceased' ? 'Place of death' : 'Place of residence';
+}
+// a "Unknown" checkbox greys out and clears its text field
+function toggleUnknown(k){ syncUnknownFields(); }
+function syncUnknownFields(){
+  ['born','died','bplace','dplace'].forEach(k=>{
+    const cb=document.getElementById('f_'+k+'_unk'); const inp=document.getElementById('f_'+k);
+    if(!cb||!inp) return;
+    inp.disabled=cb.checked;
+    inp.style.opacity=cb.checked?0.5:1;
+    if(cb.checked) inp.value='';
+  });
 }
 function renderAvatarPreview(){
   const box=document.getElementById('avatarPreview');
@@ -63,8 +92,16 @@ function savePerson(){
   if(!get('first')&&!get('last')){ toast('Give the person at least a first or last name.'); return; }
   const gallery=get('gallery').split('\n').map(s=>s.trim()).filter(Boolean);
   const gender=document.getElementById('f_gender').value;
-  const rec={first:get('first'),last:get('last'),maiden:get('maiden'),born:get('born'),died:get('died'),
-    bplace:get('bplace'),dplace:get('dplace'),contact:get('contact'),notes:get('notes'),gender,
+  const status=document.getElementById('f_status').value;
+  // encode a field: '?' if its Unknown box is ticked, else the typed value
+  const fld=k=>document.getElementById('f_'+k+'_unk').checked ? '?' : get(k);
+  const born=fld('born'), bplace=fld('bplace'), dplace=fld('dplace');
+  // died: only meaningful when Deceased. Deceased + unknown date => '?'. Living/Unknown => ''
+  let died='';
+  if(status==='deceased') died = document.getElementById('f_died_unk').checked ? '?' : get('died') || '?';
+  const lifeUnknown = status==='unknown';
+  const rec={first:get('first'),last:get('last'),maiden:get('maiden'),born,died,
+    bplace,dplace,contact:get('contact'),notes:get('notes'),gender,lifeUnknown,
     photo:editPhoto||'',gallery};
   if(id){ Object.assign(byId(id),rec); } else { rec.id=uid(); DB.people.push(rec); }
   pendingNewPersonId=null;   // a saved stub is now a real person; don't roll back
@@ -214,7 +251,9 @@ function openDetail(id){
   } else {
     storiesHtml=`<div class="detail-sec"><h4>Stories</h4><p class="detail-emptyline">No stories yet. <a class="detail-more" onclick="openStory(null,'${id}')">Write one about ${escapeHtml(shortName(p))} →</a></p></div>`;
   }
-  const place=[p.bplace?'b. '+p.bplace:'',p.dplace?(p.died?'d. ':'res. ')+p.dplace:''].filter(Boolean).join('  ·  ');
+  const showPlace=v=> v==='?' ? 'unknown' : v;
+  const dpLabel = p.died ? 'd. ' : 'res. ';
+  const place=[p.bplace?'b. '+showPlace(p.bplace):'', p.dplace?dpLabel+showPlace(p.dplace):''].filter(Boolean).join('  ·  ');
   document.getElementById('detailModal').innerHTML=`
     <div class="detail-head">
       ${avatarHTML(p,88)}
@@ -234,16 +273,8 @@ function openDetail(id){
           <h4 class="rels-block-title">Relationships</h4>
           <button class="tiny ${editing?'on':''}" onclick="toggleDetailEditRels('${p.id}')">${editing?'✓ Done editing':'✎ Edit links'}</button>
         </div>
-        ${relHtml||'<p class="detail-emptyline">No relationships recorded yet.</p>'}
-        <div class="detail-sec" style="margin-top:4px">
-          <h4>Add a new relative</h4>
-          <div class="rel-chips">
-            <button class="tiny" onclick="addRelative('${p.id}','parent')">+ Parent</button>
-            <button class="tiny" onclick="addRelative('${p.id}','child')">+ Child</button>
-            <button class="tiny" onclick="addRelative('${p.id}','partner')">+ Partner</button>
-          </div>
-          <div class="hint" style="margin-top:7px">Creates a <b>new</b> person already linked to ${escapeHtml(shortName(p))}. To connect someone who's <b>already in the tree</b>, use <b>Edit links</b> above.</div>
-        </div>
+        ${relHtml||'<p class="detail-emptyline">No relationships recorded yet. Click <b>Edit links</b> to add family.</p>'}
+        ${editing?`<div class="hint" style="margin-top:9px">Use <b>+ Link</b> to connect someone already in the tree, or to create a brand-new person.</div>`:''}
       </div>
     </div>
     <div class="foot"><div></div><div style="display:flex;gap:8px">
@@ -317,7 +348,10 @@ function openLinkPicker(anchorId, role, cands){
       ${statusRow}
       <div id="linkResults" class="link-results"></div>
     </div>
-    <div class="mem-dlg-foot"><span></span><button class="btn-arch ghost" onclick="closeLinkPicker()">Cancel</button></div>
+    <div class="mem-dlg-foot">
+      <button class="btn-arch ghost" onclick="createNewLinked()">+ Create a new person instead</button>
+      <button class="btn-arch ghost" onclick="closeLinkPicker()">Cancel</button>
+    </div>
   </div>`;
   dlg.style.display='flex';
   dlg._anchor=anchorId; dlg._role=role; dlg._cands=cands;
@@ -357,6 +391,13 @@ function confirmLink(otherId){
   toast('Linked.');
 }
 function closeLinkPicker(){ const d=document.getElementById('linkPicker'); if(d) d.style.display='none'; }
+// from the picker: make a brand-new person already linked in this role, then edit
+function createNewLinked(){
+  const dlg=document.getElementById('linkPicker'); if(!dlg) return;
+  const anchorId=dlg._anchor, role=dlg._role;
+  closeLinkPicker();
+  addRelative(anchorId, role);   // creates the stub + link and opens the edit form
+}
 
 // Create a new person linked to `anchorId` in the given role, then open to edit.
 let pendingNewPersonId=null;  // so Cancel on the edit can roll back an empty stub
