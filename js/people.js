@@ -136,8 +136,11 @@ function renderPeople(){
   }).join('')}</div>`;
 }
 /* ---------- DETAIL VIEW ---------- */
+let openDetailId=null;   // which person's detail is currently open (for live refresh)
+function refreshOpenDetail(){ if(openDetailId && document.getElementById('detailScrim').classList.contains('open')) openDetail(openDetailId); }
 function openDetail(id){
   const p=byId(id); if(!p)return;
+  openDetailId=id;
   const {parents,children,partners,siblings}=relsFor(id);
   const chip=(x,role)=>`<span class="rel-chip" onclick="openDetail('${x.id}')">${escapeHtml(shortName(x))} <span class="role">${role}</span></span>`;
   let relHtml='';
@@ -146,7 +149,28 @@ function openDetail(id){
   if(siblings.length) relHtml+=`<div class="detail-sec"><h4>Siblings <span style="font-weight:400;text-transform:none;letter-spacing:0;font-style:italic">(shared parents)</span></h4><div class="rel-chips">${siblings.map(x=>chip(x,'')).join('')}</div></div>`;
   if(children.length) relHtml+=`<div class="detail-sec"><h4>Children</h4><div class="rel-chips">${children.map(x=>chip(x,'')).join('')}</div></div>`;
   const gallery=(p.gallery||[]);
-  const galleryHtml=gallery.length?`<div class="detail-sec"><h4>Photos</h4><div class="gallery">${gallery.map(u=>`<img src="${escapeHtml(u)}" onerror="this.outerHTML='<div class=&quot;broken&quot;>image link broken</div>'" onclick="window.open('${escapeHtml(u)}','_blank')">`).join('')}</div></div>`:'';
+  const galleryHtml=gallery.length?`<div class="detail-sec"><h4>Linked photos</h4><div class="gallery">${gallery.map(u=>`<img src="${escapeHtml(u)}" onerror="this.outerHTML='<div class=&quot;broken&quot;>image link broken</div>'" onclick="window.open('${escapeHtml(u)}','_blank')">`).join('')}</div></div>`:'';
+
+  // Photos this person is tagged in (from the Memories album)
+  const tagged = (typeof memoriesOfPerson==='function') ? memoriesOfPerson(id) : [];
+  let taggedHtml='';
+  if(tagged.length){
+    const shown=tagged.slice(0,6);
+    taggedHtml=`<div class="detail-sec"><h4>Photos <span class="detail-ct">${tagged.length}</span>${tagged.length>6?` <a class="detail-more" onclick="showPersonPhotos('${id}')">see all →</a>`:''}</h4>
+      <div class="detail-photos">${shown.map(m=>`<figure class="detail-photo" onclick="showPersonPhotos('${id}')" title="${escapeHtml(m.title||'')}">${m.photo?`<img src="${m.photo}" alt="">`:'<div class="detail-photo-none">no image</div>'}</figure>`).join('')}</div></div>`;
+  }
+
+  // Stories about this person
+  const stories = (typeof storiesOfPerson==='function') ? storiesOfPerson(id) : [];
+  let storiesHtml='';
+  if(stories.length){
+    const shown=stories.slice(0,3);
+    storiesHtml=`<div class="detail-sec"><h4>Stories <span class="detail-ct">${stories.length}</span> <a class="detail-more" onclick="openStory(null,'${id}')">+ add</a></h4>
+      ${shown.map(s=>`<div class="detail-story" onclick="openStory('${s.id}')"><b>${escapeHtml(s.title||'Untitled')}</b>${s.body?`<span>${escapeHtml(s.body.slice(0,120))}${s.body.length>120?'…':''}</span>`:''}</div>`).join('')}
+      ${stories.length>3?`<a class="detail-more" onclick="showPersonStories('${id}')">see all ${stories.length} →</a>`:''}</div>`;
+  } else {
+    storiesHtml=`<div class="detail-sec"><h4>Stories</h4><p class="detail-emptyline">No stories yet. <a class="detail-more" onclick="openStory(null,'${id}')">Write one about ${escapeHtml(shortName(p))} →</a></p></div>`;
+  }
   const place=[p.bplace?'b. '+p.bplace:'',p.dplace?(p.died?'d. ':'res. ')+p.dplace:''].filter(Boolean).join('  ·  ');
   document.getElementById('detailModal').innerHTML=`
     <div class="detail-head">
@@ -159,6 +183,8 @@ function openDetail(id){
     </div>
     <div class="detail-body">
       ${p.notes?`<div class="detail-sec"><h4>Notes</h4><p>${escapeHtml(p.notes)}</p></div>`:''}
+      ${taggedHtml}
+      ${storiesHtml}
       ${galleryHtml}
       ${relHtml||'<div class="detail-sec"><p style="color:var(--ink-soft)">No relationships recorded yet.</p></div>'}
       <div class="detail-sec">

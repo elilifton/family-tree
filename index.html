@@ -35,6 +35,7 @@
       <a id="nav-graph" onclick="showTab('graph')">The Tree <span class="ct">view</span></a>
       <a id="nav-people" onclick="showTab('people')">People <span class="ct" id="navPeopleCt">0</span></a>
       <a id="nav-memories" onclick="showTab('memories')">Memories <span class="ct" id="navMemCt">0</span></a>
+      <a id="nav-stories" onclick="showTab('stories')">Stories <span class="ct" id="navStoryCt">0</span></a>
     </nav>
     <div class="rail-io">
       <button class="tiny" onclick="doImport()">Import file</button>
@@ -129,7 +130,21 @@
       <button class="btn-arch" onclick="openMemory()">+ Add memory</button>
     </div>
     <p class="page-intro">Photographs and the moments behind them. Tag the people in each one, add a date, and it will surface on its anniversary in “On this day”.</p>
+    <div class="toolbar" id="memFilterBar"></div>
     <div id="memArea"></div>
+  </section>
+
+  <section id="p-stories" class="panel">
+    <div class="page-head">
+      <div>
+        <div class="page-eyebrow">In their own words</div>
+        <h2 class="page-title">Stories <span class="page-count" id="storyCount">0</span></h2>
+      </div>
+      <button class="btn-arch" onclick="openStory()">+ Add story</button>
+    </div>
+    <p class="page-intro">The things worth writing down — how two people met, what someone was like, the tale behind a photograph. Tag who the story is about, and it will appear on their pages.</p>
+    <div class="toolbar" id="storyFilterBar"></div>
+    <div id="storyArea"></div>
   </section>
 
   <section id="p-graph" class="panel">
@@ -322,6 +337,7 @@
 <script src="js/data.js"></script>
 <script src="js/people.js"></script>
 <script src="js/memories.js"></script>
+<script src="js/stories.js"></script>
 <script src="js/relationships.js"></script>
 <script src="js/kinship.js"></script>
 <script src="js/print.js"></script>

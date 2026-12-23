@@ -446,7 +446,31 @@ function renderGraph(resetView){
 
   const unitCenterX=(p1,p2)=> p2!==undefined ? (cxOf(p1) + cxOf(p2))/2 : cxOf(p1);
 
-  let bonds='', lineage='', nodes='', collCtrls='';
+  let bonds='', lineage='', nodes='', collCtrls='', genLabels='';
+
+  /* ----- Numbered generation labels -----
+     One quiet marker per generation, oldest-first (Generation 1 at the top in
+     top-down, at the left in left-to-right). Placed in the gap just ahead of
+     each row along the generation axis, centered on that row's sibling-axis
+     span, so it works unchanged in both orientations. */
+  (function drawGenLabels(){
+    // sibling-axis span of each level's people (grouped by their layout-y = rowY[L])
+    const span={};
+    Object.keys(pos).forEach(id=>{ const L=level[id]; if(L===undefined)return;
+      const x=pos[id].x; (span[L]||(span[L]={min:Infinity,max:-Infinity}));
+      span[L].min=Math.min(span[L].min,x); span[L].max=Math.max(span[L].max,x+BX);
+    });
+    levelsSorted.forEach((L,i)=>{
+      const s=span[L]; if(!s||s.min===Infinity) return;
+      // TD: center the label above the row. LR: anchor it at the row's start
+      // (top of the column) so it reads top-to-bottom and never clips the edge.
+      const sibAnchor = LR ? s.min : (s.min+s.max)/2;
+      const genPos=rowY[L]-18;                    // just ahead of the row on the gen axis
+      const P=T(sibAnchor, genPos);
+      const anchor = LR ? 'start' : 'middle';
+      genLabels+=`<text class="genlabel" x="${P.x}" y="${P.y}" text-anchor="${anchor}">Generation ${i+1}</text>`;
+    });
+  })();
 
   // partner bonds + descent buses, iterate the units we built
   levelsSorted.forEach(L=>{
@@ -561,7 +585,7 @@ function renderGraph(resetView){
   const H = LR ? layoutW : layoutH;
   svg.setAttribute('width',W); svg.setAttribute('height',H);
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  svg.innerHTML=bonds+lineage+nodes+collCtrls;
+  svg.innerHTML=genLabels+bonds+lineage+nodes+collCtrls;
   GRAPH_SIZE={W,H};
   // minimap + zoom-to-node need SCREEN positions (top-left of each box)
   const screenPos={}; Object.keys(pos).forEach(id=>{ screenPos[id]=nodeXY(id); });

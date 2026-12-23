@@ -6,20 +6,48 @@
 let editMemoryId=null;   // id when editing an existing memory, else null
 let memPhoto=null;       // dataURL of the photo currently in the form
 let memTagged=[];        // person ids tagged in the form
+let memFilterPerson='';  // when set, the grid shows only this person's photos
+
+/* All memories a person is tagged in (newest-dated first). */
+function memoriesOfPerson(id){
+  return (DB.memories||[]).filter(m=>(m.tagged||[]).includes(id))
+    .slice().sort((a,b)=>{
+      const da=parseDate(a.date), db=parseDate(b.date);
+      const ka=da?(da.y||0)*10000+(da.m||0)*100+(da.d||0):-1;
+      const kb=db?(db.y||0)*10000+(db.m||0)*100+(db.d||0):-1;
+      return kb-ka;
+    });
+}
+// jump from a person's page to the album filtered to them
+function showPersonPhotos(id){ memFilterPerson=id; showTab('memories'); }
 
 /* ---------- grid ---------- */
 function renderMemories(){
   const area=document.getElementById('memArea');
   const count=document.getElementById('memCount');
-  const mems=(DB.memories||[]).slice();
-  if(count) count.textContent=mems.length;
+  // filter bar: only shows when there's an active person filter to clear
+  const bar=document.getElementById('memFilterBar');
+  if(bar){
+    if(memFilterPerson && byId(memFilterPerson)){
+      bar.style.display='';
+      bar.innerHTML=`<span class="filter-pill">Showing photos of <b>${escapeHtml(shortName(byId(memFilterPerson)))}</b> <button class="filter-x" onclick="clearMemFilter()" title="Show all">&times;</button></span>`;
+    } else { bar.style.display='none'; bar.innerHTML=''; memFilterPerson=''; }
+  }
+  let mems=(DB.memories||[]).slice();
+  if(memFilterPerson) mems=mems.filter(m=>(m.tagged||[]).includes(memFilterPerson));
+  if(count) count.textContent=(DB.memories||[]).length;
   if(!area) return;
 
   if(mems.length===0){
-    area.innerHTML=`<div class="mem-empty">
-      <p>No memories yet. Add a photograph — a wedding, a reunion, an old portrait — tag who's in it, and give it a date.</p>
-      <button class="btn-arch" onclick="openMemory()">+ Add your first memory</button>
-    </div>`;
+    if(memFilterPerson && byId(memFilterPerson)){
+      area.innerHTML=`<div class="mem-empty"><p>No photos tag ${escapeHtml(shortName(byId(memFilterPerson)))} yet.</p>
+        <button class="btn-arch ghost" onclick="clearMemFilter()">Show all memories</button></div>`;
+    }else{
+      area.innerHTML=`<div class="mem-empty">
+        <p>No memories yet. Add a photograph — a wedding, a reunion, an old portrait — tag who's in it, and give it a date.</p>
+        <button class="btn-arch" onclick="openMemory()">+ Add your first memory</button>
+      </div>`;
+    }
     return;
   }
   // newest-dated first; undated sink to the bottom
@@ -35,12 +63,17 @@ function renderMemories(){
       ? `<div class="mem-photo"><img src="${m.photo}" alt="${escapeHtml(m.title||'')}"></div>`
       : `<div class="mem-photo mem-photo-none">No photo</div>`;
     const dateLbl=m.date?escapeHtml(m.date):'<span class="mem-nodate">undated</span>';
+    const linkedStories=(typeof storiesForMemory==='function')?storiesForMemory(m.id):[];
+    const storyLine=linkedStories.length
+      ? `<div class="mem-storyline">❦ ${linkedStories.length===1?'1 story':linkedStories.length+' stories'} behind this photo</div>`
+      : '';
     return `<figure class="mem-card" onclick="openMemory('${m.id}')">
       ${photo}
       <figcaption>
         <div class="mem-top"><h4>${escapeHtml(m.title||'Untitled')}</h4><span class="mem-date">${dateLbl}</span></div>
         ${m.desc?`<p class="mem-desc">${escapeHtml(m.desc)}</p>`:''}
         ${chips?`<div class="mem-chips">${chips}</div>`:''}
+        ${storyLine}
       </figcaption>
     </figure>`;
   }).join('')+`</div>`;
@@ -83,6 +116,7 @@ function openMemory(id){
             ${people.length?people.map(p=>`<label class="mem-tag-opt"><input type="checkbox" value="${p.id}" ${memTagged.includes(p.id)?'checked':''} onchange="onMemTagToggle('${p.id}',this.checked)"> ${escapeHtml(shortName(p))}</label>`).join('')
               :`<span class="mem-hint">Add people on the People page first, then tag them here.</span>`}
           </div>
+          ${id?renderMemStoriesBlock(id):'<label>Stories</label><div class="mem-hint">Save this memory first, then you can add the story behind it.</div>'}
         </div>
       </div>
       <div class="mem-dlg-foot">
@@ -97,6 +131,15 @@ function openMemory(id){
   renderMemPhotoPreview();
 }
 function closeMemory(){ const d=document.getElementById('memDlg'); if(d) d.style.display='none'; editMemoryId=null; memPhoto=null; memTagged=[]; }
+function clearMemFilter(){ memFilterPerson=''; renderMemories(); }
+// "Stories behind this photo" block inside the memory editor (edit mode only)
+function renderMemStoriesBlock(memId){
+  const linked=(typeof storiesForMemory==='function')?storiesForMemory(memId):[];
+  const list=linked.map(s=>`<div class="mem-story-row" onclick="closeMemory();openStory('${s.id}')"><b>${escapeHtml(s.title||'Untitled')}</b>${s.body?`<span>${escapeHtml(s.body.slice(0,90))}${s.body.length>90?'…':''}</span>`:''}</div>`).join('');
+  return `<label>Stories behind this photo</label>
+    ${list||'<div class="mem-hint">None yet.</div>'}
+    <button class="btn-arch ghost" style="margin-top:8px" onclick="closeMemory();openStory(null,null,'${memId}')">+ Add a story behind this photo</button>`;
+}
 
 function renderMemPhotoPreview(){
   const box=document.getElementById('memPhotoPreview');
@@ -134,15 +177,19 @@ function saveMemory(){
   closeMemory();
   renderAll();
   renderMemories();
+  if(typeof refreshOpenDetail==='function') refreshOpenDetail();
   toast(editMemoryId?'Memory updated.':'Memory added.');
 }
 function deleteMemory(id){
   if(!confirm('Delete this memory? This cannot be undone.')) return;
   DB.memories=(DB.memories||[]).filter(x=>x.id!==id);
+  // detach any stories that pointed at this photo
+  (DB.stories||[]).forEach(s=>{ if(s.memoryId===id) s.memoryId=''; });
   touchDB();
   closeMemory();
   renderAll();
   renderMemories();
+  if(typeof refreshOpenDetail==='function') refreshOpenDetail();
   toast('Memory deleted.');
 }
 

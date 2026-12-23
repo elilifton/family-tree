@@ -471,3 +471,48 @@ body.build-mode .tnode:hover .taddbtn{display:flex}
 .btn-arch.danger{color:var(--seal)}
 .btn-arch.danger:hover{background:rgba(122,46,34,.08)}
 @media(max-width:560px){.mem-dlg-body{grid-template-columns:1fr}}
+
+/* ===== v11: generation labels, person photos/stories, stories page ===== */
+.genlabel{font-family:'Spline Sans Mono',monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+  fill:var(--archive-rule-strong);font-weight:500}
+
+/* filter pill (memories + stories) */
+.filter-pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-soft);background:var(--archive-paper2);
+  border:1px solid var(--line);border-radius:20px;padding:5px 6px 5px 14px}
+.filter-pill b{color:var(--archive-ink)}
+.filter-x{border:none;background:var(--leaf-soft);color:var(--ink-soft);border-radius:50%;width:20px;height:20px;line-height:1;cursor:pointer;font-size:15px}
+.filter-x:hover{color:var(--seal)}
+
+/* person detail: tagged photos + stories */
+.detail-ct{font-family:'Spline Sans Mono',monospace;font-size:11px;color:var(--ink-soft);font-weight:400}
+.detail-more{color:var(--seal);cursor:pointer;font-size:12px;font-weight:500;text-transform:none;letter-spacing:0;margin-left:6px}
+.detail-more:hover{text-decoration:underline}
+.detail-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+.detail-photo{margin:0;aspect-ratio:1;border-radius:4px;overflow:hidden;background:var(--archive-paper);cursor:pointer;border:1px solid var(--line)}
+.detail-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.detail-photo-none{display:flex;align-items:center;justify-content:center;height:100%;font-size:10px;color:var(--ink-soft);font-style:italic}
+.detail-story{padding:9px 11px;border:1px solid var(--line);border-radius:4px;margin-bottom:7px;cursor:pointer;transition:border-color .12s}
+.detail-story:hover{border-color:var(--line-strong)}
+.detail-story b{display:block;font-family:'Fraunces',serif;font-size:14px;color:var(--archive-ink)}
+.detail-story span{display:block;font-size:12.5px;color:var(--ink-soft);margin-top:3px;line-height:1.4}
+.detail-emptyline{color:var(--ink-soft);font-size:13px}
+
+/* stories page */
+.story-list{display:flex;flex-direction:column;gap:16px;max-width:760px}
+.story-card{display:flex;gap:16px;background:var(--archive-paper2);border:1px solid var(--line);border-radius:5px;padding:16px 18px;cursor:pointer;
+  transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease}
+.story-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(32,28,21,.1);border-color:var(--line-strong)}
+.story-thumb{flex:none;width:92px;height:92px;border-radius:4px;overflow:hidden;background:var(--archive-paper)}
+.story-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.story-main{flex:1;min-width:0}
+.story-main h4{font-family:'Fraunces',serif;font-size:18px;font-weight:500;color:var(--archive-ink);margin:0;line-height:1.2}
+.story-meta{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.story-memlink{font-size:11px;color:var(--seal);font-family:'Spline Sans Mono',monospace}
+.story-body{font-size:13.5px;color:var(--ink-soft);line-height:1.5;margin:8px 0 0;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.story-dlg-body{grid-template-columns:1fr}
+.mem-storyline{font-size:11.5px;color:var(--seal);font-family:'Spline Sans Mono',monospace;margin-top:9px}
+.mem-story-row{padding:8px 10px;border:1px solid var(--line);border-radius:4px;margin-bottom:6px;cursor:pointer}
+.mem-story-row:hover{border-color:var(--line-strong)}
+.mem-story-row b{display:block;font-family:'Fraunces',serif;font-size:13px;color:var(--archive-ink)}
+.mem-story-row span{display:block;font-size:12px;color:var(--ink-soft);margin-top:2px}
