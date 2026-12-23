@@ -9,13 +9,28 @@ let autosaveTimer=null;
 // Call this after ANY mutation to DB. Marks dirty and schedules a backup.
 function touchDB(){
   dirtySinceExport=true;
+  updateSaveIndicator('saving');
   clearTimeout(autosaveTimer);
   autosaveTimer=setTimeout(saveLocal, 1500);   // debounce bursts of edits
 }
+let _lsFailed=false;
 function saveLocal(){
   try{
     localStorage.setItem(LS_KEY, JSON.stringify({savedAt:Date.now(),db:DB}));
-  }catch(e){ /* quota or privacy mode — silent; Export still works */ }
+    _lsFailed=false; updateSaveIndicator('saved');
+  }catch(e){ _lsFailed=true; updateSaveIndicator('error'); /* quota or privacy mode — Export still works */ }
+}
+// Visible, plain-language save state in the sidebar. "Saved" means saved in THIS
+// browser; the file backup is the copy that survives clearing the browser.
+function updateSaveIndicator(state){
+  const el=document.getElementById('saveState'); const txt=document.getElementById('saveStateText');
+  if(!el||!txt) return;
+  el.classList.remove('is-saved','is-saving','is-dirty','is-error');
+  if(state==='error'){ el.classList.add('is-error'); txt.textContent="Couldn't save in this browser — back up to a file"; return; }
+  if(state==='saving'){ el.classList.add('is-saving'); txt.textContent='Saving…'; return; }
+  // 'saved'
+  el.classList.add('is-saved');
+  txt.textContent = dirtySinceExport ? 'Saved in this browser' : 'Saved · backed up to file';
 }
 function loadLocal(){
   try{
@@ -57,7 +72,8 @@ function doExport(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='family-records.json'; a.click();
   dirtySinceExport=false; lastExportedAt=Date.now(); saveLocal();
-  toast('Exported family-records.json — keep this file safe.');
+  updateSaveIndicator('saved');
+  toast('Backup saved as family-records.json — keep this file safe.');
 }
 function doImport(){ document.getElementById('fileIn').click(); }
 document.getElementById('fileIn').addEventListener('change',e=>{

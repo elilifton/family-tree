@@ -38,8 +38,11 @@
       <a id="nav-stories" onclick="showTab('stories')">Stories <span class="ct" id="navStoryCt">0</span></a>
     </nav>
     <div class="rail-io">
-      <button class="tiny" onclick="doImport()">Import file</button>
-      <button class="tiny" onclick="doExport()">Export file</button>
+      <div class="save-state" id="saveState" title="Your work is auto-saved in this browser. Use 'Back up to file' to keep a copy you can't lose.">
+        <span class="save-dot"></span><span id="saveStateText">All changes saved</span>
+      </div>
+      <button class="tiny" onclick="doExport()" title="Download a backup file — the only copy that survives clearing your browser">⭳ Back up to file</button>
+      <button class="tiny" onclick="doImport()">Open a backup file</button>
     </div>
     <div class="rail-acct">
       <span class="acct-state">Signed in · this family</span>
@@ -172,12 +175,18 @@
       <button class="tiny" id="focusBtn" onclick="toggleFocusMode()" title="Focus on the centered person and a few generations around them">◎ Focus</button>
       <button class="tiny" id="scopeBtn" onclick="toggleScope()">Scope ▾</button>
       <button class="tiny" id="orientBtn" onclick="toggleOrient()" title="Switch between top-down and left-to-right layout">⬇ Top-down</button>
+      <div class="tree-search">
+        <input type="text" id="treeSearch" placeholder="Search a person…" autocomplete="off"
+          oninput="onTreeSearch(this.value)" onkeydown="treeSearchKey(event)" onfocus="onTreeSearch(this.value)">
+        <div class="tree-search-results" id="treeSearchResults"></div>
+      </div>
       <div class="spacer"></div>
       <div class="zoomctl">
         <button onclick="zoomBy(-1)" title="Zoom out">–</button>
         <span class="zoomlvl" id="zoomLvl">100%</span>
         <button onclick="zoomBy(1)" title="Zoom in">+</button>
         <button class="tiny" onclick="fitGraph()">Fit</button>
+        <button class="tiny" id="fsBtn" onclick="toggleTreeFullscreen()" title="Fullscreen">⤢ Fullscreen</button>
         <button class="tiny" onclick="openPrintDialog()">Print / PDF</button>
       </div>
     </div>

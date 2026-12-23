@@ -784,6 +784,72 @@ function zoomToNode(id){
   wrap.addEventListener('touchend',()=>{td=false;});
 })();
 
+/* ---------- Search: jump to a person ---------- */
+let _searchMatches=[], _searchSel=-1;
+function onTreeSearch(q){
+  const box=document.getElementById('treeSearchResults');
+  q=(q||'').trim().toLowerCase();
+  if(!q){ box.classList.remove('open'); box.innerHTML=''; _searchMatches=[]; _searchSel=-1; return; }
+  const people=(DB.people||[]).map(p=>({p, name:fullName(p).toLowerCase()}))
+    .filter(x=>x.name.includes(q))
+    .sort((a,b)=>{ // prefer matches that start with the query
+      const as=a.name.startsWith(q)?0:1, bs=b.name.startsWith(q)?0:1;
+      return as-bs || a.name.localeCompare(b.name);
+    }).slice(0,8);
+  _searchMatches=people.map(x=>x.p); _searchSel=people.length?0:-1;
+  if(!people.length){ box.innerHTML='<div class="ts-none">No one by that name</div>'; box.classList.add('open'); return; }
+  box.innerHTML=people.map((x,i)=>{
+    const p=x.p; const sub=[lifespan(p), p.bplace].filter(Boolean).join(' · ');
+    const av=p.photo?`<span class="ts-av"><img src="${escapeHtml(p.photo)}" alt=""></span>`:`<span class="ts-av ts-ini">${escapeHtml(initials(p))}</span>`;
+    return `<div class="ts-row${i===0?' sel':''}" data-i="${i}" onmousedown="event.preventDefault();pickSearch(${i})" onmouseenter="searchHover(${i})">
+      ${av}<span class="ts-txt"><b>${escapeHtml(fullName(p))}</b>${sub?`<small>${escapeHtml(sub)}</small>`:''}</span></div>`;
+  }).join('');
+  box.classList.add('open');
+}
+function searchHover(i){ _searchSel=i; const box=document.getElementById('treeSearchResults');
+  [...box.querySelectorAll('.ts-row')].forEach(r=>r.classList.toggle('sel', +r.dataset.i===i)); }
+function treeSearchKey(ev){
+  const box=document.getElementById('treeSearchResults');
+  if(ev.key==='ArrowDown'){ ev.preventDefault(); _searchSel=Math.min(_searchMatches.length-1,_searchSel+1); searchHover(_searchSel); }
+  else if(ev.key==='ArrowUp'){ ev.preventDefault(); _searchSel=Math.max(0,_searchSel-1); searchHover(_searchSel); }
+  else if(ev.key==='Enter'){ ev.preventDefault(); if(_searchSel>=0) pickSearch(_searchSel); }
+  else if(ev.key==='Escape'){ box.classList.remove('open'); ev.target.blur(); }
+}
+function pickSearch(i){
+  const p=_searchMatches[i]; if(!p) return;
+  const box=document.getElementById('treeSearchResults'); box.classList.remove('open');
+  const input=document.getElementById('treeSearch'); if(input){ input.value=''; input.blur(); }
+  // center on them so they're guaranteed visible, then glide-zoom in
+  if(focusMode){ /* keep focus mode but recenter on the found person */ }
+  collapsed.delete(p.id); collapsedBus.clear();
+  document.getElementById('gFocus').value=p.id;
+  renderGraph(true);
+  setTimeout(()=>zoomToNode(p.id), 60);
+}
+// close results when clicking away
+document.addEventListener('mousedown',e=>{ if(!e.target.closest('.tree-search')){ const b=document.getElementById('treeSearchResults'); if(b) b.classList.remove('open'); } });
+
+/* ---------- Fullscreen ---------- */
+function toggleTreeFullscreen(){
+  const wrap=document.getElementById('graphWrap');
+  const btn=document.getElementById('fsBtn');
+  const fsEl=document.fullscreenElement||document.webkitFullscreenElement;
+  if(!fsEl){
+    const req=wrap.requestFullscreen||wrap.webkitRequestFullscreen;
+    if(req){ req.call(wrap).then(()=>{ wrap.classList.add('is-fullscreen'); if(btn)btn.textContent='⤡ Exit'; setTimeout(()=>fitGraph(true),120); })
+      .catch(()=>toast('Fullscreen not available in this browser.')); }
+    else toast('Fullscreen not supported here.');
+  } else {
+    const exit=document.exitFullscreen||document.webkitExitFullscreen;
+    if(exit) exit.call(document);
+  }
+}
+document.addEventListener('fullscreenchange',()=>{
+  const wrap=document.getElementById('graphWrap'); const btn=document.getElementById('fsBtn');
+  if(!document.fullscreenElement){ if(wrap)wrap.classList.remove('is-fullscreen'); if(btn)btn.textContent='⤢ Fullscreen'; }
+  setTimeout(()=>{ try{fitGraph(true);}catch(e){} },120);
+});
+
 /* ---------- Explore / Build mode ---------- */
 let treeMode='explore';
 function setMode(m){

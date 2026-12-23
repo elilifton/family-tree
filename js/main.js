@@ -33,3 +33,4 @@ document.getElementById('detailScrim').addEventListener('click',e=>{ if(e.target
 document.getElementById('scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') closeModal(); });
 document.getElementById('printScrim').addEventListener('click',e=>{ if(e.target.id==='printScrim') closePrint(); });
 window.addEventListener('resize',()=>{ if(document.getElementById('p-graph').classList.contains('active'))applyView(); });
+updateSaveIndicator('saved');   // reflect initial state in the sidebar
