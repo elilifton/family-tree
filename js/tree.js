@@ -7,7 +7,7 @@
    ------------------------------------------------------------
    Constants
    ============================================================ */
-const NW=178, NH=56;        // node box (wider for names + photos)
+const NW=196, NH=62;        // node box (wider + taller so names wrap, don't clip)
 const COUPLE_GAP=30;        // gap between two bonded partners
 const SIB_GAP=34;           // gap between sibling units
 const GEN_GAP=78;           // vertical gap between generations
@@ -436,7 +436,7 @@ function renderGraph(resetView){
       `<button class="taddbtn side" title="Add partner" onclick="event.stopPropagation();treeAddPop(event,'${id}','partner')">+</button>`;
     nodes+=`<foreignObject x="${x}" y="${y}" width="${NW}" height="${NH}" style="overflow:visible">`+
       `<div xmlns="http://www.w3.org/1999/xhtml" class="tnode${isF?' focus':''}${dim?' dim':''}${dec?' dec':''}" `+
-      `onclick="recenter('${id}')" ondblclick="zoomToNode('${id}')">`+
+      `onclick="nodeClick('${id}')">`+
         `${av}<div class="who"><div class="tnm">${escapeHtml(shortName(p))}</div><div class="tdt">${escapeHtml(lifespan(p)||'')}</div></div>`+
         `${addBtns}${coll}`+
       `</div></foreignObject>`;
@@ -452,7 +452,17 @@ function renderGraph(resetView){
   // Defer fit to the next frame: when switching tabs the panel may not be
   // laid out yet, so clientWidth/Height read 0. requestAnimationFrame waits
   // until the browser has measured the now-visible panel.
-  if(resetView) requestAnimationFrame(fitGraph);
+  if(resetView) requestAnimationFrame(()=>fitGraph(false));
+}
+// Single click re-centers; double click zooms in. Debounced so a double
+// click doesn't first fire the single-click recenter (the old jump).
+let _clickT=null, _clickId=null;
+function nodeClick(id){
+  if(_clickT && _clickId===id){        // second click = double
+    clearTimeout(_clickT); _clickT=null; _clickId=null; zoomToNode(id); return;
+  }
+  _clickId=id;
+  _clickT=setTimeout(()=>{ _clickT=null; _clickId=null; recenter(id); }, 230);
 }
 function recenter(id){
   const cur=document.getElementById('gFocus').value;
@@ -500,32 +510,35 @@ function fitScale(){
   return Math.max(0.12, isFinite(s)&&s>0?s:1);
 }
 function clampScale(s){ return Math.min(2.5, Math.max(MIN_SCALE, s)); }
-function applyView(){
+function applyView(animate){
   const vp=document.getElementById('viewport');
+  // Smooth glide for deliberate moves (recenter, zoom buttons, fit, jump);
+  // no transition during drag/wheel so they track the cursor 1:1.
+  vp.style.transition = animate ? 'transform .4s cubic-bezier(.4,.0,.2,1)' : 'none';
   vp.style.transform=`translate(${view.tx}px,${view.ty}px) scale(${view.scale})`;
   const zl=document.getElementById('zoomLvl'); if(zl) zl.textContent=Math.round(view.scale*100)+'%';
   updateMiniBox();
 }
-function zoomBy(dir){ zoomAt(dir>0?1.2:1/1.2); }
+function zoomBy(dir){ zoomAt(dir>0?1.2:1/1.2, true); }   // button = animate
 // zoom keeping the canvas center fixed
-function zoomAt(factor){
+function zoomAt(factor,animate){
   const {cw,ch}=wrapSize(); const cx=cw/2, cy=ch/2;
   const ns=clampScale(view.scale*factor);
   const k=ns/view.scale;
   view.tx = cx - (cx-view.tx)*k;
   view.ty = cy - (cy-view.ty)*k;
-  view.scale=ns; applyView();
+  view.scale=ns; applyView(animate);
 }
-function fitGraph(){
+function fitGraph(animate){
   const {cw,ch}=wrapSize();
   if(cw<10||ch<10){ setTimeout(fitGraph,60); return; }
   MIN_SCALE=fitScale();              // can't zoom out past the whole tree
   view.scale=MIN_SCALE;
   view.tx=Math.max(0,(cw - GRAPH_SIZE.W*view.scale)/2);
   view.ty=18;
-  applyView();
+  applyView(animate!==false);
 }
-// smoothly center+zoom on one person (double-click, or minimap-ish)
+// smoothly center+zoom on one person (double-click, re-click, trace)
 function zoomToNode(id){
   const p=TREE_POS[id]; if(!p) return;
   const {cw,ch}=wrapSize();
@@ -533,17 +546,15 @@ function zoomToNode(id){
   view.scale=clampScale(target);
   const nodeCx=(p.x+NW/2)*view.scale, nodeCy=(p.y+NH/2)*view.scale;
   view.tx=cw/2-nodeCx; view.ty=ch/2-nodeCy;
-  const vp=document.getElementById('viewport'); if(vp) vp.style.transition='transform .35s ease';
-  applyView();
-  setTimeout(()=>{const vp2=document.getElementById('viewport');if(vp2)vp2.style.transition='';},400);
+  applyView(true);   // glide
 }
 (function setupPan(){
   const wrap=document.getElementById('graphWrap');
   let dragging=false,sx,sy,ox,oy;
   wrap.addEventListener('mousedown',e=>{ if(e.target.closest('.tnode')||e.target.closest('.minimap')||e.target.closest('.tcoll')||e.target.closest('.taddbtn'))return; dragging=true;wrap.classList.add('dragging');sx=e.clientX;sy=e.clientY;ox=view.tx;oy=view.ty; });
-  window.addEventListener('mousemove',e=>{ if(!dragging)return; view.tx=ox+(e.clientX-sx); view.ty=oy+(e.clientY-sy); applyView(); });
+  window.addEventListener('mousemove',e=>{ if(!dragging)return; view.tx=ox+(e.clientX-sx); view.ty=oy+(e.clientY-sy); applyView(false); });
   window.addEventListener('mouseup',()=>{ dragging=false;wrap.classList.remove('dragging'); });
-  wrap.addEventListener('wheel',e=>{ if(e.target.closest('.minimap'))return; e.preventDefault(); zoomAt(e.deltaY<0?1.08:1/1.08); },{passive:false});
+  wrap.addEventListener('wheel',e=>{ if(e.target.closest('.minimap'))return; e.preventDefault(); zoomAt(e.deltaY<0?1.08:1/1.08, false); },{passive:false});
   let tsx,tsy,tox,toy,td=false;
   wrap.addEventListener('touchstart',e=>{ if(e.target.closest('.tnode')||e.touches.length>1)return; td=true;tsx=e.touches[0].clientX;tsy=e.touches[0].clientY;tox=view.tx;toy=view.ty; });
   wrap.addEventListener('touchmove',e=>{ if(!td)return; view.tx=tox+(e.touches[0].clientX-tsx);view.ty=toy+(e.touches[0].clientY-tsy);applyView(); },{passive:true});
@@ -637,10 +648,18 @@ function updateMiniBox(){
   box.style.left=(vx*sx)+'px'; box.style.top=(vy*sy)+'px';
   box.style.width=Math.max(8,vw*sx)+'px'; box.style.height=Math.max(8,vh*sy)+'px';
 }
-function minimapJump(ev){
+function minimapTo(clientX,clientY,animate){
   const mini=document.getElementById('minimap'); const r=mini.getBoundingClientRect();
   const {W,H}=TREE_WH; const mw=mini.clientWidth, mh=mini.clientHeight;
-  const tx=(ev.clientX-r.left)/mw*W, ty=(ev.clientY-r.top)/mh*H;  // tree coords clicked
+  const tx=(clientX-r.left)/mw*W, ty=(clientY-r.top)/mh*H;  // tree coords under cursor
   const {cw,ch}=wrapSize();
-  view.tx=cw/2 - tx*view.scale; view.ty=ch/2 - ty*view.scale; applyView();
+  view.tx=cw/2 - tx*view.scale; view.ty=ch/2 - ty*view.scale; applyView(animate);
 }
+function minimapJump(ev){ minimapTo(ev.clientX,ev.clientY,true); }
+// drag the viewport box around the minimap for continuous scrubbing
+(function miniDrag(){
+  let on=false;
+  document.addEventListener('mousedown',e=>{ const m=document.getElementById('minimap'); if(m&&m.contains(e.target)){on=true;minimapTo(e.clientX,e.clientY,false);e.preventDefault();} });
+  document.addEventListener('mousemove',e=>{ if(on) minimapTo(e.clientX,e.clientY,false); });
+  document.addEventListener('mouseup',()=>{ on=false; });
+})();

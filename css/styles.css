@@ -381,7 +381,8 @@ body{perspective:2200px;perspective-origin:50% 42%}
 .tnode .av img{width:100%;height:100%;object-fit:cover}
 .tnode.dec .av{filter:grayscale(.3)}
 .tnode .who{min-width:0}
-.tnode .tnm{font-family:'Fraunces',serif;font-weight:500;font-size:14.5px;line-height:1.15;color:var(--archive-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tnode .tnm{font-family:'Fraunces',serif;font-weight:500;font-size:14px;line-height:1.15;color:var(--archive-ink);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .tnode .tdt{font-family:'Spline Sans Mono',monospace;font-size:10px;color:#6a6253;margin-top:2px}
 
 /* collapse handle */
