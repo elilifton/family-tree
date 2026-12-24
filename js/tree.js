@@ -15,6 +15,41 @@ const PAD=40;
 const BUS_DROP=26;          // how far the descent bus drops before the horizontal bar
 
 function parentsOf(id){ return DB.rels.filter(r=>r.type==='parent'&&r.b===id).map(r=>r.a); }
+
+/* Shared node card — one <foreignObject> card, used by every tree view so they
+   look and behave identically (semantic zoom, hover, info button, add buttons).
+   x,y = screen top-left. opts: {focus, dim, noAdd}. */
+function treeNodeHTML(id,x,y,opts){
+  opts=opts||{};
+  const p=byId(id); if(!p) return '';
+  const isF=id===opts.focus;
+  const dim=!!opts.dim;
+  const dec=!!p.died;
+  const unk=!dec && !!p.lifeUnknown;
+  const hasPhoto=!!p.photo;
+  const av=hasPhoto?`<span class="av"><img src="${escapeHtml(p.photo)}" alt=""></span>`:`<span class="av">${escapeHtml(initials(p))}</span>`;
+  const dates=escapeHtml(lifespan(p)||'');
+  const shP=v=> v==='?'?'unknown':v;
+  const placeBits=[p.bplace?'b. '+shP(p.bplace):'', p.dplace?(p.died?'d. ':'res. ')+shP(p.dplace):''].filter(Boolean).join(' · ');
+  const place=escapeHtml(placeBits);
+  const addBtns = opts.noAdd ? '' :
+    `<button class="taddbtn up" title="Add parent" onclick="event.stopPropagation();treeAddPop(event,'${id}','parent')">+</button>`+
+    `<button class="taddbtn down" title="Add child" onclick="event.stopPropagation();treeAddPop(event,'${id}','child')">+</button>`+
+    `<button class="taddbtn side" title="Add partner" onclick="event.stopPropagation();treeAddPop(event,'${id}','partner')">+</button>`;
+  const lifeCls=dec?'is-dead':(unk?'is-unknown':'is-living');
+  const cls=['tnode', isF?'focus':'', dim?'dim':'', dec?'dec':'', hasPhoto?'has-photo':'no-photo', lifeCls].filter(Boolean).join(' ');
+  return `<foreignObject x="${x}" y="${y}" width="${NW}" height="${NH}" style="overflow:visible">`+
+    `<div xmlns="http://www.w3.org/1999/xhtml" class="${cls}" `+
+    `onclick="nodeClick('${id}')" onmouseenter="treeHover(event,'${id}')" onmouseleave="treeHoverOut()">`+
+      `<span class="life-dot" title="${dec?'deceased':(unk?'living/deceased unknown':'living')}"></span>`+
+      `<button class="tinfo" title="View full profile" onclick="event.stopPropagation();openFromTree('${id}')">i</button>`+
+      `${av}`+
+      `<div class="who"><div class="tnm">${escapeHtml(shortName(p))}</div>`+
+        `<div class="tdt">${dates}</div>`+
+        `${place?`<div class="tplace">${place}</div>`:''}</div>`+
+      `${addBtns}`+
+    `</div></foreignObject>`;
+}
 function childrenOf2(id){ return DB.rels.filter(r=>r.type==='parent'&&r.a===id).map(r=>r.b); }
 // Children of a UNIT (1 or 2 members). A child belongs here if EITHER member
 // is a parent — this handles children linked to only one spouse, and children
@@ -121,7 +156,39 @@ function computeLevels(focus,opts){
   return level;
 }
 
+/* ============================================================================
+   VIEW DISPATCH — the app offers several tree VIEW TYPES that share one graph
+   layer (parentsOf / childrenOf2 / byId / partnerLinks / computeLevels) but
+   draw it differently. renderGraph() is the single entry point everything calls;
+   it routes to the renderer for the active view.
+     - 'flow'     : the generational flow layout (descendants / ancestors / both)
+                    via the tidy packer — the original view. Great for descendants.
+     - 'pedigree' : ancestors as a left→right bracket — handles the exponential
+                    doubling that the flow layout can't show past a few gens.
+   Future renderers (fan, hourglass, timeline) slot in here the same way.
+   ========================================================================== */
+let treeView='flow';
+function setTreeView(v){
+  if(treeView===v) return;
+  treeView=v;
+  document.querySelectorAll('.viewpick [data-view]').forEach(b=>b.classList.toggle('on', b.dataset.view===v));
+  // the flow-only controls (orientation, scope dir, collapse…) don't all apply
+  // to pedigree; dim the ones that don't rather than remove them.
+  syncViewControls();
+  renderGraph(true);
+}
+function syncViewControls(){
+  const ped = treeView==='pedigree';
+  // orientation + descendants/ancestors direction are flow concepts
+  [['orientBtn',ped],['gDir',ped]].forEach(([id,dim])=>{
+    const el=document.getElementById(id); if(el){ el.style.opacity=dim?0.4:1; el.disabled=dim; }
+  });
+}
 function renderGraph(resetView){
+  if(treeView==='pedigree'){ renderPedigree(resetView); return; }
+  renderFlow(resetView);
+}
+function renderFlow(resetView){
   const focusSel=document.getElementById('gFocus'), prev=focusSel.value;
   fillSelect(focusSel,'');
   if([...focusSel.options].some(o=>o.value===prev))focusSel.value=prev;
@@ -560,39 +627,8 @@ function renderGraph(resetView){
   }
 
   Object.keys(pos).forEach(id=>{
-    const p=byId(id); const {x,y}=nodeXY(id); const isF=id===focus;
-    const dim = traceSet ? !traceSet.has(id) : false;
-    const dec = !!p.died;                 // deceased (has a death value, incl '?')
-    const unk = !dec && !!p.lifeUnknown;  // living-or-dead unknown
-    const hasPhoto = !!p.photo;
-    const av = hasPhoto
-      ? `<span class="av"><img src="${escapeHtml(p.photo)}" alt=""></span>`
-      : `<span class="av">${escapeHtml(initials(p))}</span>`;
-    // Extra detail shown only at the zoomed-in tier (semantic zoom). Dates line
-    // + birth/death places. Kept in the DOM always; CSS reveals it by zoom.
-    const dates = escapeHtml(lifespan(p)||'');
-    const shP=v=> v==='?'?'unknown':v;
-    const placeBits=[p.bplace?'b. '+shP(p.bplace):'', p.dplace?(p.died?'d. ':'res. ')+shP(p.dplace):''].filter(Boolean).join(' · ');
-    const place = escapeHtml(placeBits);
-    const addBtns =
-      `<button class="taddbtn up" title="Add parent" onclick="event.stopPropagation();treeAddPop(event,'${id}','parent')">+</button>`+
-      `<button class="taddbtn down" title="Add child" onclick="event.stopPropagation();treeAddPop(event,'${id}','child')">+</button>`+
-      `<button class="taddbtn side" title="Add partner" onclick="event.stopPropagation();treeAddPop(event,'${id}','partner')">+</button>`;
-    const lifeCls = dec?'is-dead':(unk?'is-unknown':'is-living');
-    const cls=['tnode', isF?'focus':'', dim?'dim':'', dec?'dec':'', hasPhoto?'has-photo':'no-photo', lifeCls].filter(Boolean).join(' ');
-    nodes+=`<foreignObject x="${x}" y="${y}" width="${NW}" height="${NH}" style="overflow:visible">`+
-      `<div xmlns="http://www.w3.org/1999/xhtml" class="${cls}" `+
-      `onclick="nodeClick('${id}')" onmouseenter="treeHover(event,'${id}')" onmouseleave="treeHoverOut()">`+
-        `<span class="life-dot" title="${dec?'deceased':(unk?'living/deceased unknown':'living')}"></span>`+
-        `<button class="tinfo" title="View full profile" onclick="event.stopPropagation();openFromTree('${id}')">i</button>`+
-        `${av}`+
-        `<div class="who">`+
-          `<div class="tnm">${escapeHtml(shortName(p))}</div>`+
-          `<div class="tdt">${dates}</div>`+
-          `${place?`<div class="tplace">${place}</div>`:''}`+
-        `</div>`+
-        `${addBtns}`+
-      `</div></foreignObject>`;
+    const {x,y}=nodeXY(id);
+    nodes+=treeNodeHTML(id,x,y,{focus, dim: traceSet?!traceSet.has(id):false});
   });
 
   // layout-space extent, then swap axes for the left-to-right view
@@ -611,6 +647,91 @@ function renderGraph(resetView){
   // Defer fit to the next frame: when switching tabs the panel may not be
   // laid out yet, so clientWidth/Height read 0. requestAnimationFrame waits
   // until the browser has measured the now-visible panel.
+  if(resetView) requestAnimationFrame(()=>fitGraph(false));
+}
+
+/* ============================================================================
+   PEDIGREE (ancestor bracket) RENDERER
+   Focus person on the LEFT; parents to the right; grandparents further right —
+   each generation doubling. Because it grows rightward and packs vertically, it
+   stays readable where the flow layout would blow up. Shares the graph layer
+   (parentsOf) and the node card (treeNodeHTML) and the same view/zoom/minimap.
+   ========================================================================== */
+function renderPedigree(resetView){
+  const focusSel=document.getElementById('gFocus');
+  const focus=focusSel.value;
+  const svg=document.getElementById('svg');
+  if(!focus){
+    svg.setAttribute('width',460);svg.setAttribute('height',120);
+    svg.innerHTML=`<text x="20" y="60" font-family="Inter" font-size="14" fill="#5c574c">Choose a person to see their ancestors.</text>`;
+    return;
+  }
+  // depth: reuse the "generations up" slider (8 = all); pedigree caps hard at 7
+  // so an unbounded tree can't produce thousands of boxes.
+  const upRaw=+document.getElementById('gUp').value;
+  const MAXGEN = Math.min(7, upRaw>=8 ? 7 : Math.max(1,upRaw));
+
+  const COLW = NW + 70;      // horizontal distance between generations
+  const ROWH = NH + 18;      // minimum vertical slot height
+  const pos={};              // id -> {x,y,gen}
+  const links=[];            // {childId, parentId}
+  let nextSlot=0;            // running leaf slot counter (in ROWH units)
+  const seen=new Set();      // cycle guard: a person already placed on this walk
+
+  // Recursive placement. Returns the vertical slot (in ROWH units) of `id`.
+  // A node sits at the midpoint of its parents; leaves take the next free slot.
+  function place(id, gen){
+    const parents = gen<MAXGEN ? parentsOf(id).filter(pid=>byId(pid)) : [];
+    const fresh = parents.filter(pid=>!seen.has(pid));
+    let slot;
+    if(!fresh.length){
+      slot=nextSlot; nextSlot++;
+    }else{
+      fresh.forEach(pid=>seen.add(pid));
+      const slots=fresh.map(pid=>place(pid, gen+1));
+      slot=(Math.min(...slots)+Math.max(...slots))/2;
+      fresh.forEach(pid=>links.push({childId:id, parentId:pid}));
+    }
+    pos[id]={gen, slot};
+    return slot;
+  }
+  seen.add(focus);
+  place(focus, 0);
+
+  // convert (gen,slot) -> screen x,y
+  let maxX=0,maxSlot=0;
+  Object.values(pos).forEach(v=>{ maxSlot=Math.max(maxSlot,v.slot); maxX=Math.max(maxX,v.gen); });
+  const xy=id=>{ const v=pos[id]; return {x:PAD+v.gen*COLW, y:PAD+v.slot*ROWH}; };
+
+  let nodes='', lines='', labels='';
+  // elbow connectors (child right-edge -> parent left-edge)
+  links.forEach(({childId,parentId})=>{
+    const c=xy(childId), p=xy(parentId);
+    const cx=c.x+NW, cy=c.y+NH/2, px=p.x, py=p.y+NH/2;
+    const midx=(cx+px)/2;
+    lines+=`<path class="lineage" d="M${cx} ${cy} H ${midx} V ${py} H ${px}"/>`;
+  });
+  // generation column labels (Self / Parents / Grandparents / Great-…)
+  const genName=g=> g===0?'Self' : g===1?'Parents' : g===2?'Grandparents'
+    : ('Great-'.repeat(g-2)+'grandparents');
+  for(let g=0;g<=maxX;g++){
+    labels+=`<text class="genlabel" x="${PAD+g*COLW}" y="${PAD-14}" text-anchor="start">${escapeHtml(genName(g))}</text>`;
+  }
+  Object.keys(pos).forEach(id=>{ const {x,y}=xy(id); nodes+=treeNodeHTML(id,x,y,{focus}); });
+
+  const W=Math.max(PAD*2+(maxX+1)*COLW,460), H=Math.max(PAD*2+(maxSlot+1)*ROWH,200);
+  svg.setAttribute('width',W); svg.setAttribute('height',H);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=labels+lines+nodes;
+  GRAPH_SIZE={W,H};
+  const screenPos={}; Object.keys(pos).forEach(id=>{ screenPos[id]=xy(id); });
+  TREE_POS=screenPos; TREE_WH={W,H};
+  drawMinimap();
+
+  const st=document.getElementById('scopeStatus');
+  if(st){ const who=shortName(byId(focus));
+    st.textContent=`Ancestors of ${who}: ${Object.keys(pos).length} people across ${maxX+1} generation${maxX?'s':''}. Click a box to see that person's ancestors.`; }
+
   if(resetView) requestAnimationFrame(()=>fitGraph(false));
 }
 // Single click re-centers; double click zooms in. Debounced so a double

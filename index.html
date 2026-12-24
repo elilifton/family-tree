@@ -202,6 +202,10 @@
       </div>
     </div>
     <div class="graph-bar">
+      <div class="viewpick" id="viewPick" title="Choose how to view the tree">
+        <button data-view="flow" class="on" onclick="setTreeView('flow')">Tree</button>
+        <button data-view="pedigree" onclick="setTreeView('pedigree')">Ancestors</button>
+      </div>
       <div class="mode-switch" id="modeSwitch">
         <button id="mode-explore" class="on" onclick="setMode('explore')">Explore</button>
         <button id="mode-build" onclick="setMode('build')">Build</button>

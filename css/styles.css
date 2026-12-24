@@ -705,3 +705,8 @@ body.build-mode .tnode:hover .taddbtn{display:flex}
 /* unknown living/deceased: neutral — hollow grey dot, normal paper */
 .tnode.is-unknown .life-dot{background:transparent;border:1.5px dashed #b2a98f}
 .tree-hover .th-status.unknown{background:#ece4d6;color:#8a8270}
+
+/* ===== v18: tree view picker (Tree / Ancestors) ===== */
+.viewpick{display:inline-flex;border:1.5px solid var(--seal);border-radius:6px;overflow:hidden;margin-right:6px}
+.viewpick button{font-family:'Fraunces',serif;font-size:13px;padding:7px 13px;border:none;background:transparent;color:var(--seal);cursor:pointer}
+.viewpick button.on{background:var(--seal);color:#fff}
