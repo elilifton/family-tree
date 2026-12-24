@@ -6,6 +6,66 @@ This is a living document — edit it as priorities shift.
 
 ---
 
+## Tree view types — the layout plan (added Dec 2026)
+
+The single most important design realization: **a family is not a tree.** The
+layout that works for one shape breaks on another, so the app should offer
+*distinct view types*, each with the right layout — not one view with toggles.
+
+Three shapes, three behaviors:
+- **Descendants (go down)** — a true tree. Fans out cleanly. *We do this well.*
+- **Ancestors (go up)** — doubles every generation (2→4→8→16…). A top-down box
+  layout physically can't show this past ~3 generations. Needs its own layout
+  (bracket or fan). *This is the real gap — the "too many ancestors" problem.*
+- **Whole family** — a general graph with many founding couples and marriages
+  linking branches. No single root. Unviewable in full past ~50 people.
+
+**The governing rules (apply to every view):**
+1. **Ego-centered always** — start from one chosen person/couple + a direction.
+   Never render the entire graph by default.
+2. **Depth caps with smart defaults** — ancestors default shallow (~4 gens,
+   because of doubling); descendants can go deeper. "All" allowed but warned.
+3. **Each person appears once per view** — with cycle detection (married-in
+   cousins, data loops) so the walk never loops or double-draws.
+4. **A couple is the layout unit** — with correct remarriage handling.
+5. **"Too big" guardrail** — if a view would exceed ~200 nodes, warn and offer
+   to reduce generations before rendering (protects non-technical users).
+6. **One shared graph layer, many renderers** — compute "the set of people +
+   relationships for this view" ONCE; each view is just a different way to draw
+   that set. This is what makes many views maintainable. **Do this refactor
+   first** (split graph-walking from drawing in `tree.js`).
+
+**The view catalog (goal: offer them all, built in waves):**
+
+*Wave 1 — fix the ancestor problem*
+- **Pedigree / bracket chart** [FE] — ancestors left→right like a bracket.
+  Familiar, readable, reuses box rendering. First ancestor view.
+- **Hourglass** [FE] — focus person centered, ancestors up + descendants down.
+  Cheap once the bracket exists (= descendant view + bracket, stitched).
+
+*Wave 2 — the wow + the delight*
+- **Fan chart (ancestors)** [FE] — ancestors radiate outward in rings. Handles
+  many generations compactly (circumference grows outward); the real answer to
+  deep ancestry. Different (polar) renderer, so its own wave.
+- **Relationship path** [FE] — "how are X and Y related?" highlights the chain.
+  No new layout; works on the existing graph. High delight, low cost.
+
+*Wave 3 — later / wildcard*
+- **Timeline** [FE] — horizontal time axis, lifespans as bars; who was alive
+  when. Different renderer, bigger build, high novelty.
+- **Descendant fan** [FE] — cosmetic radial variant of the descendant tree.
+
+*Keep / reframe*
+- **Descendant tree** — the strong view; leave as-is.
+- **Whole-family** — reframe as a zoomed-out **"map" overview** you zoom into,
+  not the primary way to read the tree.
+
+**Sequencing caution:** "add as many views as possible" is the right goal but
+build in waves — three excellent views beat six half-finished ones, and each
+view is its own layout + interaction code that can break on later changes.
+
+---
+
 ## The one architectural fork
 
 Almost everything below is **frontend** work (runs in the browser: HTML, CSS,
@@ -230,4 +290,6 @@ Half-formed ideas and open questions to resolve before they become real work:
 
 ---
 
-*Last updated: December 2026 (project at v5 — modular refactor complete).*
+*Last updated: December 2026 (project at v17 — hosted; search, memories, stories,
+semantic zoom, relationship editing, life-status/unknown fields all shipped. Next
+design focus: the tree view-types plan at the top of this file).*
